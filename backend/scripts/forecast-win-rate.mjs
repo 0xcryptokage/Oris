@@ -1,10 +1,8 @@
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
-import { forecastDuration, readForecastInputs } from "../../frontend/lib/forecast-data.ts"
-import { lockForecast } from "./forecast-model.mjs"
+import { forecastDuration } from "../../frontend/lib/forecast-data.ts"
 
 const api = "http://127.0.0.1:8080"
-const socketUrl = "wss://ws-feed.exchange.coinbase.com"
 const directory = new URL("../data/forecast-win-rate/", import.meta.url)
 const stateFile = new URL("run.json", directory)
 const reportFile = new URL("index.html", directory)
@@ -93,6 +91,34 @@ function claimPid() {
   }
 }
 
+// Follow the server's locked forecast and the next Coinbase opening. The
+// optional private report must never make a second, independently timed call.
+export function observeRound(run, round) {
+  if (!round || !Number.isSafeInteger(round.startsAt) || round.startsAt % forecastDuration !== 0
+    || round.endsAt !== round.startsAt + forecastDuration) return false
+  const { startsAt, endsAt, forecast, openingPrice } = round
+  let changed = false
+  if (run.active && startsAt >= run.active.end) {
+    const matched = startsAt === run.active.end
+    if (matched && !(Number.isFinite(openingPrice) && openingPrice > 0)) return false
+    const call = run.active
+    const result = matched ? scoreDirection(call.open, call.predicted, openingPrice) : "unscored"
+    run.windows.push({ ...call, result, settledAt: matched ? startsAt : null })
+    run.active = null
+    changed = true
+  }
+  if (run.active || endsAt > run.endsAt || startsAt < run.startedAt
+    || startsAt <= (run.windows.at(-1)?.start ?? -1)
+    || forecast?.model !== "xgboost" || forecast.startsAt !== startsAt) return changed
+  const first = forecast.knots?.[0]
+  const last = forecast.knots?.at(-1)
+  if (first?.time !== startsAt || last?.time !== endsAt || first.price !== openingPrice
+    || ![first.price, last.price].every(value => Number.isFinite(value) && value > 0)) return changed
+  const direction = last.price > first.price ? "Up" : last.price < first.price ? "Down" : "Flat"
+  run.active = { start: startsAt, end: endsAt, open: first.price, predicted: last.price, direction, model: forecast.model }
+  return true
+}
+
 async function track() {
   const previous = readRun()
   claimPid()
@@ -109,21 +135,14 @@ async function track() {
   console.log(`Private forecast tracker running until ${clock.format(run.endsAt)} Toronto time`)
 
   const stop = new AbortController()
-  let poolSwap = null
-  let candles = null
-  let lastCandleRequest = 0
-  let requestingCandles = false
-  let lastTrade = null
-  let socket
-  let reconnect
-  let lastMessageAt = 0
-  let retryDelay = 1_000
+  let timer
+  const deadline = setTimeout(() => finish("complete"), run.endsAt + quoteTimeout - Date.now())
 
   function finish(status) {
     if (stop.signal.aborted) return
     stop.abort()
-    windowTimers()
-    socket?.close()
+    clearTimeout(timer)
+    clearTimeout(deadline)
     if (run.active) {
       run.windows.push({ ...run.active, result: "unscored" })
       run.active = null
@@ -133,129 +152,29 @@ async function track() {
     console.log(JSON.stringify(tally(run.windows)))
   }
 
-  async function refreshCandles() {
-    const time = Date.now()
-    if (stop.signal.aborted || requestingCandles || time - lastCandleRequest < 15_000
-      || (run.active && run.active.end - time > 25_000)) return
-    requestingCandles = true
-    lastCandleRequest = time
+  async function poll() {
+    let delay = 1_500
     try {
-      const response = await fetch(api + "/forecast", {
-        signal: AbortSignal.any([stop.signal, AbortSignal.timeout(12_000)]),
+      const response = await fetch(api + "/forecast/window", {
+        signal: AbortSignal.any([stop.signal, AbortSignal.timeout(8_000)]),
       })
-      if (response.ok) candles = readForecastInputs(await response.json(), Date.now()) ?? candles
-    } catch {
-      // Keep usable candles while the local market API reconnects.
-    } finally {
-      requestingCandles = false
-    }
-  }
-
-  async function poolStream() {
-    while (!stop.signal.aborted) {
-      try {
-        const response = await fetch(api + "/forecast/trades", { signal: stop.signal })
-        if (response.ok && response.body) {
-          let pending = ""
-          for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
-            pending += chunk
-            let edge
-            while ((edge = pending.indexOf("\n\n")) !== -1) {
-              const event = pending.slice(0, edge)
-              pending = pending.slice(edge + 2)
-              const data = event.split("\n").find((line) => line.startsWith("data:"))
-              if (!data) continue
-              const spot = JSON.parse(data.slice(5)).spot
-              if (Number.isFinite(spot?.price) && spot.price > 0 && Number.isSafeInteger(spot.time)) poolSwap = spot
-            }
-          }
+      if (response.ok) {
+        const round = await response.json()
+        if (stop.signal.aborted) return
+        if (observeRound(run, round)) save(run)
+        if (run.active || round?.startsAt < run.startedAt) {
+          delay = Math.max(500, round.endsAt - Date.now() + 250)
         }
-      } catch {
-        // Reopen the stream after a local market API restart.
       }
-      if (!stop.signal.aborted) {
-        await new Promise((resolve) => {
-          const timer = setTimeout(resolve, 3_000)
-          timer.unref()
-        })
-      }
+    } catch {
+      // Retry if the local backend restarts.
     }
+    if (!stop.signal.aborted) timer = setTimeout(poll, delay)
   }
 
-  function recordTrade(trade) {
-    const prior = lastTrade
-    if (prior && (trade.time < prior.time || (trade.time === prior.time && trade.id <= prior.id))) return
-    lastTrade = trade
-    if (run.active && trade.time > run.active.end) {
-      const call = run.active
-      const result = prior && prior.time <= call.end && prior.time >= call.start
-        ? scoreDirection(call.open, call.predicted, prior.price)
-        : "unscored"
-      run.windows.push({ ...call, result, settledAt: prior?.time ?? null })
-      run.active = null
-      save(run)
-      console.log(JSON.stringify({ result, ...tally(run.windows) }))
-    }
-
-    if (run.active || trade.time + forecastDuration > run.endsAt || !poolSwap || !candles
-      || candles.validUntil <= Date.now()) return
-    const end = lockForecast({ time: trade.time, price: trade.price }, poolSwap, candles)?.at(-1)
-    if (!end) return
-    const direction = end.price > trade.price ? "Up" : end.price < trade.price ? "Down" : "Flat"
-    run.active = { start: trade.time, end: end.time, open: trade.price, predicted: end.price, direction }
-    save(run)
-    console.log(`Locked ${direction} call. Scores at ${clock.format(end.time)} Toronto time.`)
-  }
-
-  function connect() {
-    if (stop.signal.aborted) return
-    const current = new WebSocket(socketUrl)
-    socket = current
-    lastMessageAt = Date.now()
-    current.onopen = () => current.send(JSON.stringify({
-      type: "subscribe", product_ids: ["BTC-USD"], channels: ["ticker", "heartbeat"],
-    }))
-    current.onmessage = ({ data }) => {
-      if (socket !== current || stop.signal.aborted) return
-      lastMessageAt = Date.now()
-      let message
-      try {
-        message = JSON.parse(data)
-      } catch {
-        return
-      }
-      if (message?.type !== "ticker" || message.product_id !== "BTC-USD") return
-      const trade = { time: Date.parse(message.time), price: Number(message.price), id: message.trade_id }
-      if (!Number.isSafeInteger(trade.time) || !Number.isSafeInteger(trade.id)
-        || !Number.isFinite(trade.price) || trade.price <= 0) return
-      retryDelay = 1_000
-      recordTrade(trade)
-    }
-    current.onerror = () => current.close()
-    current.onclose = () => {
-      lastTrade = null
-      if (stop.signal.aborted) return
-      reconnect = setTimeout(connect, retryDelay)
-      retryDelay = Math.min(retryDelay * 2, quoteTimeout)
-    }
-  }
-
-  const candleTimer = setInterval(refreshCandles, 5_000)
-  const watchdog = setInterval(() => {
-    if (socket && Date.now() - lastMessageAt > quoteTimeout) socket.close()
-  }, 1_000)
-  const deadline = setTimeout(() => finish("complete"), run.endsAt + quoteTimeout - Date.now())
-  function windowTimers() {
-    clearTimeout(reconnect)
-    clearInterval(candleTimer)
-    clearInterval(watchdog)
-    clearTimeout(deadline)
-  }
   process.on("SIGTERM", () => finish("stopped"))
   process.on("SIGINT", () => finish("stopped"))
-  void poolStream()
-  void refreshCandles()
-  connect()
+  await poll()
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -2,8 +2,9 @@ import { forecastDuration, forecastStepDuration, historyDuration, type Point } f
 
 export const plotLeft = 4
 export const plotRight = 76
+export const plotTop = 12
+export const plotBottom = 27
 
-const plotTop = 12
 const second = 1_000
 const minute = 60_000
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" })
@@ -127,7 +128,7 @@ export function drawBitcoinForecast(context: CanvasRenderingContext2D, {
   const end = time + future
   const visibleDuration = past + future
   const right = width - plotRight
-  const bottom = height - 27
+  const bottom = height - plotBottom
   const plotWidth = right - plotLeft
   if (plotWidth <= 0 || bottom <= plotTop) return null
   const x = (value: number) => plotLeft + (value - start) * plotWidth / visibleDuration

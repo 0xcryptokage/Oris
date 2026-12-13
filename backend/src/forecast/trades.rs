@@ -41,7 +41,7 @@ pub(super) struct Feed {
 pub(super) struct TradeStream {
     updates: watch::Sender<Feed>,
     requested: Notify,
-    recent: Mutex<VecDeque<Point>>,
+    recent: Mutex<VecDeque<(usize, Point)>>,
 }
 
 impl TradeStream {
@@ -51,28 +51,33 @@ impl TradeStream {
         receiver
     }
 
-    pub(super) fn swap_at(&self, time: u64) -> Option<Point> {
-        self.recent
-            .lock()
-            .ok()?
-            .iter()
-            .rev()
-            .copied()
-            .find(|point| point.time <= time && time - point.time <= MAX_SWAP_AGE_MS)
+    pub(super) fn swaps_before(&self, time: u64) -> [Option<Point>; 3] {
+        let mut prices: [Option<Point>; 3] = [None; 3];
+        if let Ok(recent) = self.recent.lock() {
+            for &(pool, point) in recent.iter().rev() {
+                if point.time < time
+                    && time - point.time <= MAX_SWAP_AGE_MS
+                    && prices[pool].is_none_or(|p| point.time > p.time)
+                {
+                    prices[pool] = Some(point);
+                }
+            }
+        }
+        prices
     }
 
-    fn record(&self, point: Point) {
+    fn record(&self, pool: usize, point: Point) {
         let Ok(mut recent) = self.recent.lock() else {
             return;
         };
         while recent.len() >= SWAP_HISTORY
             || recent
                 .front()
-                .is_some_and(|old| point.time - old.time > MAX_SWAP_AGE_MS)
+                .is_some_and(|(_, old)| point.time.saturating_sub(old.time) > MAX_SWAP_AGE_MS)
         {
             recent.pop_front();
         }
-        recent.push_back(point);
+        recent.push_back((pool, point));
     }
 }
 
@@ -149,20 +154,19 @@ struct TradeMessage {
 }
 
 impl TradeMessage {
-    fn point(&self) -> Option<Point> {
-        if self.c.as_deref() != Some("G2")
-            || self.n.as_deref() != Some("solana")
-            || !BTC_POOLS.contains(&self.pa.as_deref()?)
-        {
+    fn point(&self) -> Option<(usize, Point)> {
+        if self.c.as_deref() != Some("G2") || self.n.as_deref() != Some("solana") {
             return None;
         }
+        let address = self.pa.as_deref()?;
+        let pool = BTC_POOLS.iter().position(|&p| p == address)?;
         let time = self.t?;
         let price = self.pu?;
         (price.is_finite()
             && price > 0.0
             && time > 0
             && time <= crate::now().saturating_add(2) * 1_000)
-            .then_some(Point { time, price })
+            .then_some((pool, Point { time, price }))
     }
 }
 
@@ -214,7 +218,8 @@ async fn receive(state: &TradeStream, key: &HeaderValue) {
                         feed.connected = true;
                         changed
                     });
-                } else if let Some(new) = message.point() {
+                } else if let Some((pool, new)) = message.point() {
+                    state.record(pool, new);
                     updates.send_if_modified(|feed| {
                         if feed.spot.is_some_and(|current| {
                             current.time > new.time
@@ -226,7 +231,6 @@ async fn receive(state: &TradeStream, key: &HeaderValue) {
                             connected: true,
                             spot: Some(new),
                         };
-                        state.record(new);
                         true
                     });
                 }

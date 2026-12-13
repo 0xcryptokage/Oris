@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
-import { chartScales, drawBitcoinForecast, findPriceBounds, plotLeft, plotRight, visiblePrices, type ChartScale, type Palette } from "../lib/bitcoin-forecast-plot"
+import { chartScales, drawBitcoinForecast, findPriceBounds, plotBottom, plotLeft, plotRight, plotTop, visiblePrices, type ChartScale, type Palette } from "../lib/bitcoin-forecast-plot"
 import { forecastDuration, forecastStepDuration, tradeTime, usd, type Point } from "../lib/forecast-data"
 
 type ChartData = { history: Point[]; spot: Point; projection: Point[] | null; holdPrice: boolean }
@@ -62,7 +62,7 @@ function LivePlot({ history, spot, projection, holdPrice }: ChartData) {
       price: color("--oris-plum"),
       forecast: color("--oris-poppy"),
       area: color("--btc-chart-area"),
-      grid: color("--oris-line"),
+      grid: color("--btc-chart-grid"),
       text: color("--btc-muted"),
       surface: color("--oris-card"),
     }
@@ -71,6 +71,7 @@ function LivePlot({ history, spot, projection, holdPrice }: ChartData) {
     let height = 0
     let badgeWidth = 0
     let badgeHeight = 0
+    let badgeBelow = false
     let lastDraw = 0
     const resize = new ResizeObserver((entries) => {
       for (const { target, contentRect } of entries) {
@@ -134,7 +135,16 @@ function LivePlot({ history, spot, projection, holdPrice }: ChartData) {
       })
       if (point && badgeWidth) {
         const left = Math.max(plotLeft, Math.min(point.x - badgeWidth / 2, width - plotRight - badgeWidth))
-        const top = point.y > badgeHeight + 10 ? point.y - badgeHeight - 8 : point.y + 8
+        // Keep the price on the side away from the forecast. Ignore tiny crossings
+        // inside the gap around the dot so the label stays still on near-equal ticks.
+        const gap = 8
+        const space = badgeHeight + gap + 2
+        const projected = forecastAt(data.projection, data.holdPrice ? Math.max(tip.time, time) : tip.time)
+        const threshold = gap * (bounds.high - bounds.low) / (height - plotTop - plotBottom)
+        if (point.y < space) badgeBelow = true
+        else if (height - plotBottom - point.y < space || !projected) badgeBelow = false
+        else if (Math.abs(projected.price - tip.price) > threshold) badgeBelow = projected.price > tip.price
+        const top = badgeBelow ? point.y + gap : point.y - badgeHeight - gap
         badge.style.transform = `translate3d(${left}px, ${top}px, 0)`
         badge.style.visibility = "visible"
       } else {
@@ -188,16 +198,6 @@ function LivePlot({ history, spot, projection, holdPrice }: ChartData) {
 
   return (
     <>
-      <div className="btc-chart-scales" role="group" aria-label="Chart view">
-        <button type="button" aria-label="1-second live view" aria-pressed={scale === "1s"} onClick={() => {
-          setScale("1s")
-          setSelection(null)
-        }}>1s</button>
-        <button type="button" aria-label="Full five-minute forecast" aria-pressed={scale === "5m"} onClick={() => {
-          setScale("5m")
-          setSelection(null)
-        }}>5m</button>
-      </div>
       <div className="forecast-chart">
         <canvas ref={canvas} tabIndex={0} role="img"
           aria-label="Live Bitcoin price and five-minute forecast. Use the arrow keys to inspect prices. Hold Shift for 100-millisecond steps."
@@ -213,6 +213,22 @@ function LivePlot({ history, spot, projection, holdPrice }: ChartData) {
             {chosenForecast && <span>Forecast <b>{usd.format(chosenForecast.price)}</b></span>}
           </div>
         )}
+      </div>
+      <div className="btc-chart-footer">
+        <ul className="btc-legend" aria-label="Chart legend">
+          <li><i /> BTC price</li>
+          <li><i /> Forecast</li>
+        </ul>
+        <div className="btc-chart-scales" role="group" aria-label="Chart view">
+          <button type="button" aria-label="1-second live view" aria-pressed={scale === "1s"} onClick={() => {
+            setScale("1s")
+            setSelection(null)
+          }}>1s</button>
+          <button type="button" aria-label="Full five-minute forecast" aria-pressed={scale === "5m"} onClick={() => {
+            setScale("5m")
+            setSelection(null)
+          }}>5m</button>
+        </div>
       </div>
     </>
   )

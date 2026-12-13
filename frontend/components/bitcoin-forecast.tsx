@@ -1,9 +1,10 @@
 "use client"
 
-import { ArrowDown, ArrowUp } from "lucide-react"
+import { ArrowDown, ArrowUp, Target, Timer } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { forecastDuration, roundOpening, sampleForecast, usd, type ForecastBootstrap, type ForecastRound } from "../lib/forecast-data"
 import { BitcoinForecastChart } from "./bitcoin-forecast-chart"
+import { GlassPanelBackdrop } from "./glass-panel-backdrop"
 import { useCoinbaseTrades } from "./use-coinbase-trades"
 
 const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 })
@@ -88,10 +89,14 @@ export function BitcoinForecast({ viewedAt, snapshot }: { viewedAt: number; snap
             <img className="btc-symbol" src="/icons/tokens/btc.png" alt="" width="48" height="48" />
             <h1>BTC Forecast</h1>
           </div>
+          <div className="btc-win-rate" title="Shared forecasts scored against Coinbase BTC/USD direction">
+            <Target size={17} aria-hidden="true" /> Win rate <b>{winRate == null ? "—" : percent.format(winRate)}</b>
+          </div>
           <span className="sr-only" role="status">{status}</span>
         </div>
 
-        <section className="btc-price-card" aria-labelledby="forecast-heading">
+        <section className="btc-price-card glass-panel" aria-labelledby="forecast-heading">
+          <GlassPanelBackdrop />
           <div className="btc-price-heading">
             <div>
               <h2 id="forecast-heading">Opening price</h2>
@@ -107,15 +112,12 @@ export function BitcoinForecast({ viewedAt, snapshot }: { viewedAt: number; snap
                   <span className="sr-only">{change > 0 ? "Forecast up" : "Forecast down"}</span>
                 </span>}
               </div>
-              <small title="Aligned with Polymarket’s five-minute BTC rounds">{projected ? "Resets in" : "Round ends in"} {countdown}</small>
-              <small title="Shared forecasts scored against Coinbase BTC/USD direction">Win rate <b>{winRate == null ? "—" : percent.format(winRate)}</b></small>
+              <small title="Aligned with Polymarket’s five-minute BTC rounds">
+                <Timer size={14} aria-hidden="true" />{projected ? "Resets in" : "Round ends in"} {countdown}
+              </small>
             </div>
           </div>
           <BitcoinForecastChart history={history} spot={spot} projection={projection} holdPrice={connected} />
-          <ul className="btc-legend" aria-label="Chart legend">
-            <li><i /> BTC price</li>
-            <li><i /> Forecast</li>
-          </ul>
         </section>
 
         <footer className="btc-source">Forecast powered by CoinGecko</footer>

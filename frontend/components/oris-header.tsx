@@ -1,15 +1,40 @@
 "use client"
 
+import { ChartSpline, Layers, UsersRound } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import type { MarketSnapshot } from "../lib/explore-data"
+import { GlassLayer, type GlassOptics } from "./liquid-glass/glass-layer"
+import { NavGlassThumb } from "./nav-glass-thumb"
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
 const date = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit", month: "short", year: "numeric",
   hour: "2-digit", minute: "2-digit", timeZone: "UTC", hourCycle: "h23",
 })
+const pages = [
+  { href: "/", label: "Forecast", Icon: ChartSpline },
+  { href: "/traders", label: "Traders", Icon: UsersRound },
+  { href: "/explore", label: "Pools", Icon: Layers },
+]
+
+const navGlass: GlassOptics = {
+  bendMode: "bezel",
+  bendDepth: 0.32,
+  refraction: 1.2,
+  rimShine: 0.64,
+  dispersion: 0.08,
+  inner: 0.15,
+  reflection: 0.14,
+  bevel: 0.55,
+  rimWidth: 0.55,
+  borderColor: "white",
+  borderAlpha: 0.92,
+  outlineAlpha: 0.04,
+  shadow: 0.28,
+  cursorLight: true,
+}
 
 export function OrisHeader({ initialQuote, viewedAt }: {
   initialQuote: MarketSnapshot["sol"] | undefined
@@ -62,10 +87,21 @@ export function OrisHeader({ initialQuote, viewedAt }: {
         <Link href="/" aria-label="Oris home">
           <img className="brand" src="/branding/tandem/oris-lockup.svg" alt="Oris" width="102" height="27" />
         </Link>
-        <nav className="tabs" aria-label="Primary">
-          <Link className="navbtn" href="/" aria-current={pathname === "/" ? "page" : undefined}>Forecast</Link>
-          <Link className="navbtn" href="/traders" prefetch={false} aria-current={pathname === "/traders" ? "page" : undefined}>Traders</Link>
-          <Link className="navbtn" href="/explore" aria-current={pathname === "/explore" ? "page" : undefined}>Pools</Link>
+        <nav className="tabs" aria-label="Primary" data-glass-host="">
+          <GlassLayer tint={0.64} blur={10} optics={navGlass} swell={false} />
+          <NavGlassThumb activePath={pathname} />
+          {pages.map(({ href, label, Icon }) => (
+            <Link key={href} className="navbtn" href={href} prefetch={href === "/traders" ? false : undefined}
+              aria-current={pathname === href ? "page" : undefined}>
+              <Icon size={17} aria-hidden="true" />{label}
+            </Link>
+          ))}
+          {/* White lettering is clipped to the moving lens. Only the links above are interactive. */}
+          <span className="nav-glass-labels" aria-hidden="true" data-glass-skip="">
+            {pages.map(({ href, label, Icon }) => (
+              <span className="navbtn" key={href}><Icon size={17} aria-hidden="true" />{label}</span>
+            ))}
+          </span>
         </nav>
         <span className="sol-price" title={quoteTitle}>
           <img src="/icons/tokens/sol.png" alt="Solana" width="19" height="19" />

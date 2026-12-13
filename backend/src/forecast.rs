@@ -1,4 +1,6 @@
 mod coinbase;
+mod direction;
+mod signals;
 mod trades;
 mod window;
 
@@ -70,11 +72,11 @@ pub(crate) fn routes(gecko: CoinGecko) -> Router {
     };
     if matches!(gecko.source(), Source::CoinGecko) {
         tokio::spawn(keep_inputs_warm(
-            gecko,
+            gecko.clone(),
             Arc::clone(&state.candles),
             Arc::clone(&state.update),
         ));
-        tokio::spawn(window::publish(state.clone(), published));
+        tokio::spawn(window::publish(state.clone(), published, gecko));
     }
     Router::new()
         .route("/forecast", get(snapshot))
@@ -177,33 +179,15 @@ async fn refresh_inputs(client: &CoinGecko) -> Result<Option<ForecastInputs>, Er
 }
 
 async fn pool_candles(client: &CoinGecko, pool: &str) -> Result<Option<ForecastInputs>, Error> {
-    let data: CandleResponse = client
-        .pro_onchain(
-            &format!("/networks/solana/pools/{pool}/ohlcv/second"),
-            &[
-                ("aggregate", "15"),
-                ("limit", "40"),
-                ("include_empty_intervals", "true"),
-                ("currency", "usd"),
-            ],
-        )
-        .await?;
     let time = now();
-    let mut candles: Vec<_> = data
-        .data
-        .attributes
-        .ohlcv_list
+    let candles: Vec<_> = pool_bars(client, pool, "40", time)
+        .await?
         .into_iter()
-        .filter_map(|(start, _, _, _, close, _)| {
-            let end = start.checked_add(CANDLE_SECONDS)?;
-            (end <= time && close > 0.0 && close.is_finite()).then_some(Candle {
-                end_ms: end * 1_000,
-                close,
-            })
+        .map(|bar| Candle {
+            end_ms: bar.end * 1000,
+            close: bar.close,
         })
         .collect();
-    candles.sort_by_key(|candle| candle.end_ms);
-    candles.dedup_by_key(|candle| candle.end_ms);
     let Some(latest) = candles.last() else {
         return Ok(None);
     };
@@ -215,4 +199,37 @@ async fn pool_candles(client: &CoinGecko, pool: &str) -> Result<Option<ForecastI
         valid_until,
         candles,
     }))
+}
+
+async fn pool_bars(
+    client: &CoinGecko,
+    pool: &str,
+    limit: &str,
+    time: u64,
+) -> Result<Vec<direction::Bar>, Error> {
+    let data: CandleResponse = client
+        .pro_onchain(
+            &format!("/networks/solana/pools/{pool}/ohlcv/second"),
+            &[
+                ("aggregate", "15"),
+                ("limit", limit),
+                ("include_empty_intervals", "true"),
+                ("currency", "usd"),
+            ],
+        )
+        .await?;
+    let mut candles: Vec<_> = data
+        .data
+        .attributes
+        .ohlcv_list
+        .into_iter()
+        .filter_map(|(start, _, _, _, close, volume)| {
+            let end = start.checked_add(CANDLE_SECONDS)?;
+            (end <= time && close > 0.0 && close.is_finite() && volume >= 0.0)
+                .then_some(direction::Bar { end, close, volume })
+        })
+        .collect();
+    candles.sort_by_key(|candle| candle.end);
+    candles.dedup_by_key(|candle| candle.end);
+    Ok(candles)
 }

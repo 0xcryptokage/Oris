@@ -5,6 +5,7 @@ import { setTimeout as wait } from "node:timers/promises"
 
 const backend = fileURLToPath(new URL("../", import.meta.url))
 const endDate = process.argv[2] ?? new Date().toISOString().slice(0, 10)
+const directionsOnly = process.argv.includes("--directions")
 const directory = resolve(backend, "data", "forecast-backtest", endDate)
 const { start, end } = JSON.parse(await readFile(resolve(directory, "range.json"), "utf8"))
 const day = 86_400
@@ -41,7 +42,7 @@ async function downloadDay(left) {
           || Date.parse(event.endDate) !== (time + roundLength) * 1_000) continue
       const market = event.markets?.find((item) => item.slug === event.slug)
       const rule = market?.description ?? ""
-      if (!event.closed || !market?.closed || !rule.includes("btc-usd-twap-60s-streams")) continue
+      if (!event.closed || !market?.closed || time % roundLength !== 0) continue
 
       const outcomes = JSON.parse(market.outcomes)
       const prices = JSON.parse(market.outcomePrices).map(Number)
@@ -49,10 +50,15 @@ async function downloadDay(left) {
       const downIndex = outcomes.indexOf("Down")
       const up = prices[upIndex]
       const down = prices[downIndex]
+      if (outcomes.length !== 2 || prices.length !== 2) continue
+      if (!((up === 1 && down === 0) || (up === 0 && down === 1))) continue
+      if (directionsOnly) {
+        records.push({ time, up })
+        continue
+      }
+      if (!rule.includes("btc-usd-twap-60s-streams")) continue
       const openingPrice = event.eventMetadata?.priceToBeat
       const closingPrice = event.eventMetadata?.finalPrice
-
-      if (!((up === 1 && down === 0) || (up === 0 && down === 1))) continue
       if (!([openingPrice, closingPrice].every((value) => Number.isFinite(value) && value > 0))) continue
       if ((closingPrice >= openingPrice) !== (up === 1)) continue
       records.push({
@@ -76,5 +82,10 @@ for (let left = start; left < end; left += 4 * day) {
 }
 records.sort((a, b) => a.time - b.time)
 if (new Set(records.map(({ time }) => time)).size !== records.length) throw new Error("Duplicate Polymarket rounds")
-await writeFile(resolve(directory, "polymarket-settlements.json"), JSON.stringify(records))
-console.log(`Wrote ${records.length} settlements, including ${records.filter(({ currentRules }) => currentRules).length} with the explicit 60-second rule.`)
+if (directionsOnly) {
+  await writeFile(resolve(directory, "polymarket-directions.json"), JSON.stringify(records))
+  console.log(`Wrote ${records.length} resolved Up/Down results`)
+} else {
+  await writeFile(resolve(directory, "polymarket-settlements.json"), JSON.stringify(records))
+  console.log(`Wrote ${records.length} settlements, including ${records.filter(({ currentRules }) => currentRules).length} with the explicit 60-second rule.`)
+}

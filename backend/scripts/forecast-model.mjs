@@ -1,3 +1,4 @@
+// Historical ridge baseline for offline comparisons. Live calls come from /forecast/window.
 import model from "../src/forecast/cbbtc-weights.json" with { type: "json" }
 import { forecastDuration, forecastStepDuration } from "../../frontend/lib/forecast-data.ts"
 

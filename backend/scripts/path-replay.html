@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oris · BTC forecast replay</title>
+<style>
+@font-face{font-family:Sora;src:url(data:font/woff2;base64,__FONT__) format("woff2");font-weight:100 800}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse 55% 420px at 95% 0,#ffd7ca,transparent),radial-gradient(ellipse 57% 500px at 0 45%,#ffe0ed,transparent),#fff8f4;color:#512038;font:14px Sora,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1090px,93vw);margin:auto;padding:clamp(18px,4vw,48px) 0}
+header,nav,footer,.controls,.series{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header{margin-bottom:26px}
+header img{width:90px;display:block}
+h1{font-size:clamp(20px,3vw,30px);letter-spacing:-.045em;font-weight:650;margin:0}
+section{padding:clamp(14px,3vw,32px);border:1px solid #fff;border-radius:26px;background:#ffffffbd;box-shadow:0 14px 48px -26px #6f345345}
+button,select{background:#fff9f6;border:1px solid #51203821;border-radius:100px;color:inherit;min-height:39px;padding:0 14px;font:inherit;cursor:pointer}
+button:hover,select:hover{background:#ffe7dd}
+button[aria-pressed=true]{background:#ffe7dd;border-color:#c9423055}
+#zoom{font-size:12px}
+button:disabled{opacity:.35;cursor:auto}
+select{max-width:100%;font-size:13px}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #e5766c;outline-offset:3px}
+.controls{margin-bottom:18px;justify-content:space-between}
+small,p{color:#795a69;line-height:1.6}
+.series{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0 4px}
+.series span{color:#795a69;font-size:clamp(10px,1.45vw,13px)}
+.series strong{font-size:clamp(12px,2.3vw,23px);letter-spacing:-.035em;font-weight:600;margin-top:6px;display:block}
+.series i{width:18px;display:inline-block;vertical-align:middle;margin-right:6px;border-top:3px solid #512038}
+.series .next{border-top:3px dashed #c94230}
+.series .prior{border-top:3px dotted #537c96}
+canvas{width:100%;height:clamp(255px,43vh,440px);display:block;cursor:crosshair;touch-action:pan-y}
+footer{gap:14px;flex-wrap:nowrap;margin-top:4px}
+#play{background:#512038;color:white;min-width:95px}
+input{width:100%;min-width:50px;accent-color:#c94230;cursor:ew-resize}
+output{font-size:13px;white-space:nowrap}
+.summary{margin:22px 3px 0}
+.summary b{font-weight:650;color:#512038}
+p{font-size:13px;max-width:95ch}
+@media(max-width:610px){header{margin-bottom:16px}header img{width:64px}nav{gap:5px}nav button{padding:0 12px}select{font-size:11px;padding:0 6px}footer{gap:6px}#play{min-width:62px;padding:0 9px}.series{gap:4px}.series i{display:block;margin:0 0 5px}output{font-size:11px}}
+</style>
+</head>
+<body><main>
+<header><img alt="Oris" src="data:image/svg+xml;base64,__LOGO__"><h1>BTC forecast replay</h1></header>
+<section>
+<div class="controls">
+<nav aria-label="Test rounds">
+<button id="prev" aria-label="Previous round">←</button>
+<select id="round" aria-label="Select historical round in UTC"></select>
+<button id="next" aria-label="Next round">→</button>
+</nav>
+<div class="scale"><small id="status" aria-live="polite"></small> <button id="zoom" aria-pressed="false">Zoom to new path</button></div>
+</div>
+<div class="series">
+<div><span><i></i>__MARKET__</span><strong id="actual"></strong></div>
+<div><span><i class="next"></i>New path</span><strong id="candidate"></strong></div>
+<div><span><i class="prior"></i>__BASELINE__</span><strong id="current"></strong></div>
+</div>
+<canvas id="plot" tabindex="0" aria-label="BTC/USD in the selected five minutes. Use arrow keys to inspect each second."></canvas>
+<footer>
+<button id="play">Replay</button>
+<input type="range" id="slider" min="0" max="300" step="1" value="300" aria-label="Seconds after the opening">
+<output id="time"></output>
+</footer>
+</section>
+<div class="summary">
+<p id="summary"></p>
+<p>__DESCRIPTION__</p>
+</div>
+</main>
+<script>
+const rounds=__ROUNDS__, stats=__STATS__
+const el=id=>document.getElementById(id), chart=el('plot'), ctx=chart.getContext('2d')
+const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'})
+const formatTime=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+const series=['actual','candidate','current']
+let row,second=300,running=false,frame,geometry,zoom=false
+function draw(){
+  const width=chart.clientWidth,height=chart.clientHeight,dpr=window.devicePixelRatio||1
+  chart.width=Math.round(width*dpr);chart.height=Math.round(height*dpr);ctx.scale(dpr,dpr)
+  const left=8,right=width-(width<525?77:94),top=20,bottom=height-37
+  geometry={left,right}
+  // Only the replay uses the completed range to keep the vertical axis still.
+  const shown=zoom?row.candidate:[...row.current,...row.candidate,...row.actual]
+  const lo=Math.min(...shown),hi=Math.max(...shown),pad=Math.max((hi-lo)*.13,1)
+  const X=t=>left+(right-left)*t/300,Y=v=>top+(hi+pad-v)/(hi-lo+2*pad)*(bottom-top)
+  ctx.font='11px Sora, sans-serif';ctx.textBaseline='middle'
+  for(let i=0;i<=4;i++){
+    const price=lo-pad+(hi-lo+2*pad)*i/4, y=Y(price)
+    ctx.strokeStyle='#51203817';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke()
+    ctx.fillStyle='#795a69';ctx.textAlign='right';ctx.fillText(usd.format(price),width-2,y)
+  }
+  for(let m=0;m<=5;m++){
+    ctx.textAlign=m===0?'left':m===5?'right':'center';ctx.fillText(formatTime(m*60),X(m*60),height-14)
+  }
+  function line(data,last,color,dashes,size){
+    ctx.strokeStyle=color;ctx.lineWidth=size;ctx.setLineDash(dashes);ctx.lineCap='round';ctx.lineJoin='round'
+    ctx.beginPath();ctx.moveTo(left,Y(data[0]))
+    for(let i=1;i<=last;i++)ctx.lineTo(X(i),Y(data[i]))
+    ctx.stroke();ctx.setLineDash([])
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(X(second),Y(data[second]),3.2,0,Math.PI*2);ctx.fill()
+  }
+  ctx.strokeStyle='#51203845';ctx.beginPath();ctx.moveTo(X(second),top);ctx.lineTo(X(second),bottom);ctx.stroke()
+  ctx.save();ctx.beginPath();ctx.rect(left-4,top-4,right-left+8,bottom-top+8);ctx.clip()
+  line(row.current,300,'#537c96',[1.5,4],2)
+  line(row.actual,second,'#512038',[],2.2)
+  line(row.candidate,300,'#c94230',[6,5],2.4)
+  ctx.restore()
+  for(const key of series)el(key).textContent=usd.format(row[key][second])
+  el('time').textContent=formatTime(second)+' / 5:00'
+  el('slider').value=second
+}
+function pause(){running=false;cancelAnimationFrame(frame);el('play').textContent=second===300?'Replay':'Play'}
+function inspect(t){second=Math.min(300,Math.max(0,Math.round(t)));pause();draw()}
+function select(i){
+  el('round').selectedIndex=i;row=rounds[i]
+  el('status').textContent='Round '+(i+1)+' of '+rounds.length
+  el('prev').disabled=i===0;el('next').disabled=i===rounds.length-1
+  inspect(300)
+}
+for(const [i,item] of rounds.entries()){
+  const date=new Date(item.t*1000).toISOString()
+  el('round').add(new Option(date.slice(0,10)+' · '+date.slice(11,16)+' UTC',i))
+}
+el('round').onchange=()=>select(el('round').selectedIndex)
+el('prev').onclick=()=>select(el('round').selectedIndex-1)
+el('next').onclick=()=>select(el('round').selectedIndex+1)
+el('zoom').onclick=()=>{
+  zoom=!zoom
+  el('zoom').setAttribute('aria-pressed',String(zoom))
+  el('zoom').textContent=zoom?'Fit all lines':'Zoom to new path'
+  draw()
+}
+el('slider').oninput=e=>inspect(Number(e.target.value))
+chart.onpointermove=e=>{if(!running)inspect(300*(e.offsetX-geometry.left)/(geometry.right-geometry.left))}
+chart.onpointerdown=e=>inspect(300*(e.offsetX-geometry.left)/(geometry.right-geometry.left))
+chart.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();inspect(second+(e.key==='ArrowRight'?1:-1))}}
+el('play').onclick=()=>{
+  if(running)return pause()
+  if(second===300)second=0
+  const at=performance.now()-second*100
+  running=true;el('play').textContent='Pause'
+  function tick(now){
+    const next=Math.max(0,Math.min(300,Math.floor((now-at)/100)))
+    if(next!==second){second=next;draw()}
+    if(second===300)pause()
+    else frame=requestAnimationFrame(tick)
+  }
+  draw();frame=requestAnimationFrame(tick)
+}
+const pct=n=>(n*100).toFixed(2)+'%'
+el('summary').textContent='Across '+(stats.totalRounds??rounds.length)+' test rounds, the new path called '+pct(stats.candidate.rate)+' of one-second moves correctly. The __BASELINE__ line scored '+pct(stats.current.rate)+'. Seconds with no price change are excluded.'
+select(0);window.addEventListener('resize',draw);document.fonts.ready.then(draw)
+</script>
+</body></html>

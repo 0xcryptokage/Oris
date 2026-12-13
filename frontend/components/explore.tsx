@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react"
 import { poolUrl, presentPool, tokenIcon, tokenLabel, type MarketSnapshot, type Pool } from "../lib/explore-data"
 import { EarningsDialog } from "./earnings-dialog"
 import { calculateEarningsLabel } from "../lib/earnings-card"
+import { GlassPanelBackdrop } from "./glass-panel-backdrop"
 import { SolanaTvlChart } from "./solana-tvl-chart"
 import { usePoolSearch } from "./use-pool-search"
 
@@ -50,7 +51,8 @@ function MarketOverview({ snapshot, viewedAt }: { snapshot: MarketSnapshot | nul
 
   return (
     <section className="market" aria-label="Market overview">
-      <div className="metric">
+      <div className="metric glass-panel">
+        <GlassPanelBackdrop tone="dark" />
         <div className="metric-copy">
           <div className="eyebrow">Active Solana DEX liquidity</div>
           <strong
@@ -65,7 +67,8 @@ function MarketOverview({ snapshot, viewedAt }: { snapshot: MarketSnapshot | nul
           </div>
         )}
       </div>
-      <div className="breakdown">
+      <div className="breakdown glass-panel">
+        <GlassPanelBackdrop />
         <div className="volume-summary">
           <div className="eyebrow">24h tracked volume</div>
           <strong className={market?.volume24hUsd == null ? "market-unavailable" : undefined}>{compactMoney(market?.volume24hUsd)}</strong>
@@ -268,22 +271,23 @@ export function Explore({ snapshot, viewedAt }: { snapshot: MarketSnapshot | nul
         <MarketOverview snapshot={snapshot} viewedAt={viewedAt} />
 
         <section className="pools" aria-labelledby="pools-heading">
-          <div className="listhead">
-            <h2 id="pools-heading">Pool explorer</h2>
-            <div className="filters">
-              <div className="sort-picker">
-                <select aria-label="Sort pools" value={sort} onChange={(event) => setSort(event.currentTarget.value as Sort)}>
-                  {Object.entries(sortLabels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-                </select>
-                <img src="/icons/chevron-down.svg" width="15" height="15" alt="" />
+          <div className="pool-table glass-panel">
+            <GlassPanelBackdrop />
+            <div className="listhead">
+              <h2 id="pools-heading">Pool explorer</h2>
+              <div className="filters">
+                <div className="sort-picker">
+                  <select aria-label="Sort pools" value={sort} onChange={(event) => setSort(event.currentTarget.value as Sort)}>
+                    {Object.entries(sortLabels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                  </select>
+                  <img src="/icons/chevron-down.svg" width="15" height="15" alt="" />
+                </div>
+                <label className="field">
+                  <img src="/icons/search.svg" width="15" height="15" alt="" />
+                  <input type="search" aria-label="Search pools" placeholder="Search pools" maxLength={128} value={search.text} onChange={(event) => search.setSearch(event.currentTarget.value)} />
+                </label>
               </div>
-              <label className="field">
-                <img src="/icons/search.svg" width="15" height="15" alt="" />
-                <input type="search" aria-label="Search pools" placeholder="Search pools" maxLength={128} value={search.text} onChange={(event) => search.setSearch(event.currentTarget.value)} />
-              </label>
             </div>
-          </div>
-          <div className="pool-table">
             <div className="pool-grid colhead" aria-hidden="true">
               <span>Pool / DEX</span><span className="desktop">Liquidity</span><span className="desktop">24h volume</span>
               <span className="desktop">Est. fee APR</span><span className="mobmetric">{sortLabels[sort]}</span><span />

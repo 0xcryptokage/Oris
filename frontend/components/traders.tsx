@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { copyTradeLabel, earningsPeriods, periodNames, type EarningsPeriod, type EarningsSubject } from "../lib/earnings-card"
 import type { Leaderboard, Trader } from "../lib/trader-data"
 import { EarningsDialog } from "./earnings-dialog"
+import { GlassPanelBackdrop } from "./glass-panel-backdrop"
 
 const compactUsd = new Intl.NumberFormat("en-US", {
   style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2, signDisplay: "exceptZero",
@@ -12,6 +13,14 @@ const compactUsd = new Intl.NumberFormat("en-US", {
 const exactUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", signDisplay: "exceptZero" })
 const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 })
 const utc = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })
+const walletColors = ["var(--oris-rose)", "#ad4b2b", "#405481", "#387166", "#884076", "#635089"]
+
+// Keep the same glass tint when a wallet changes rank or period.
+function walletColor(address: string) {
+  const index = address.charCodeAt(0) + address.charCodeAt(address.length - 1)
+  return walletColors[index % walletColors.length]
+}
+
 const winRate = (trader: Trader) => trader.winningTokens / trader.soldTokens
 const pollDelay = (board: Leaderboard) => {
   const refreshAt = board.refreshAfter ?? board.asOf + 32 * 60
@@ -71,22 +80,23 @@ export function Traders({ initialBoard }: { initialBoard: Leaderboard | null }) 
       <main className="main traders-page">
         <div className="intro"><h1>Top Solana traders</h1></div>
         <section className="pools traders" aria-labelledby="traders-heading">
-          <div className="listhead">
-            <h2 id="traders-heading">Leaderboard</h2>
-            <div className="filters">
-              <div className="sort-picker">
-                <select aria-label="Leaderboard period" value={period} onChange={(event) => setPeriod(Number(event.currentTarget.value) as EarningsPeriod)}>
-                  {earningsPeriods.map((days) => <option key={days} value={days}>{periodNames[days]}</option>)}
-                </select>
-                <img src="/icons/chevron-down.svg" width="15" height="15" alt="" />
+          <div className="pool-table glass-panel">
+            <GlassPanelBackdrop />
+            <div className="listhead">
+              <h2 id="traders-heading">Leaderboard</h2>
+              <div className="filters">
+                <div className="sort-picker">
+                  <select aria-label="Leaderboard period" value={period} onChange={(event) => setPeriod(Number(event.currentTarget.value) as EarningsPeriod)}>
+                    {earningsPeriods.map((days) => <option key={days} value={days}>{periodNames[days]}</option>)}
+                  </select>
+                  <img src="/icons/chevron-down.svg" width="15" height="15" alt="" />
+                </div>
+                <label className="field">
+                  <img src="/icons/search.svg" width="15" height="15" alt="" />
+                  <input type="search" aria-label="Search wallets" placeholder="Search wallets" maxLength={44} value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
+                </label>
               </div>
-              <label className="field">
-                <img src="/icons/search.svg" width="15" height="15" alt="" />
-                <input type="search" aria-label="Search wallets" placeholder="Search wallets" maxLength={44} value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
-              </label>
             </div>
-          </div>
-          <div className="pool-table">
             <table className="traders-table">
               <thead><tr className="colhead">
                 <th scope="col" className="trader-rank" aria-label="Win rate rank">#</th>
@@ -104,7 +114,9 @@ export function Traders({ initialBoard }: { initialBoard: Leaderboard | null }) 
                       <td className="trader-rank num">{rank}</td>
                       <td>
                         <a className="trader-wallet" href={`https://solscan.io/account/${trader.address}`} target="_blank" rel="noopener noreferrer" title={trader.address} aria-label={`View wallet ${trader.address} on Solscan`}>
-                          <span className="trader-avatar"><Wallet size={16} aria-hidden="true" /></span>
+                          <span className="trader-avatar" style={{ color: walletColor(trader.address) }}>
+                            <Wallet size={16} aria-hidden="true" />
+                          </span>
                           <b>{short}</b>
                         </a>
                       </td>

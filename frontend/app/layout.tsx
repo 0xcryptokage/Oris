@@ -14,7 +14,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const market = await readMarket()
   return (
     <html lang="en">
-      <body>
+      {/* Browser extensions can add attributes to the body before hydration. */}
+      <body suppressHydrationWarning>
         <OrisHeader initialQuote={market?.sol} viewedAt={Math.floor(Date.now() / 1000)} />
         {children}
       </body>
