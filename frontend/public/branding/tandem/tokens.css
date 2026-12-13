@@ -1,0 +1,28 @@
+:root {
+  --oris-plum: #512038;
+  --oris-poppy: #c94230;
+  --oris-apricot: #ffaa8d;
+  --oris-peach: #ffd9cd;
+  --oris-blush: #ffdbeb;
+  --oris-cream: #fff7f2;
+  --oris-rose: #8c3c64;
+  --oris-hairline: #e5cfc8;
+  --oris-white: #ffffff;
+
+  --oris-ink: var(--oris-plum);
+  --oris-surface-canvas: var(--oris-cream);
+  --oris-surface-inverse: var(--oris-plum);
+  --oris-text-inverse: var(--oris-cream);
+  --oris-symbol-accent: var(--oris-poppy);
+  --oris-symbol-inverse: var(--oris-apricot);
+  --oris-action-fill: var(--oris-apricot);
+  --oris-series-a: var(--oris-poppy);
+  --oris-series-b: var(--oris-rose);
+  --oris-series-a-surface: var(--oris-peach);
+  --oris-series-b-surface: var(--oris-blush);
+  --oris-line: var(--oris-hairline);
+  --oris-card: var(--oris-white);
+
+  --oris-font-ui: "DM Sans", Arial, sans-serif;
+  --oris-font-data: "IBM Plex Mono", ui-monospace, monospace;
+}

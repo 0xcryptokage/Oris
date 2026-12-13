@@ -1,0 +1,35 @@
+:root {
+  --oris-ink: #222721;
+  --oris-citron: #e0f370;
+  --oris-paper: #f1f1e9;
+  --oris-olive: #626958;
+
+  --oris-canvas: var(--oris-paper);
+  --oris-surface: #ffffff;
+  --oris-surface-raised: #e9ebe2;
+  --oris-border: #d5d9cb;
+  --oris-border-strong: #747c69;
+  --oris-text: var(--oris-ink);
+  --oris-text-muted: var(--oris-olive);
+  --oris-inverse-surface: var(--oris-ink);
+  --oris-inverse-text: var(--oris-paper);
+  --oris-inverse-text-muted: #c5ccba;
+  --oris-action-background: var(--oris-citron);
+  --oris-action-text: var(--oris-ink);
+  --oris-selected-background: #e6edc9;
+  --oris-focus-ring: var(--oris-ink);
+  --oris-focus-ring-inverse: var(--oris-citron);
+  --oris-chart-line-inverse: var(--oris-citron);
+  --oris-chart-line: #4d6248;
+  --oris-warning-background: #f6ecdb;
+  --oris-warning-text: #704927;
+  --oris-error-background: #f7e8e4;
+  --oris-error-text: #862e26;
+
+  --oris-font-interface: Manrope, system-ui, sans-serif;
+  --oris-font-numeric: "IBM Plex Mono", ui-monospace, monospace;
+  --oris-radius-control: 7px;
+  --oris-radius-panel: 10px;
+  --oris-motion-control: 140ms;
+  --oris-motion-result: 180ms;
+}

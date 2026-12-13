@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 273 88" width="273" height="88" role="img" aria-label="Oris monochrome">
+  <title>Oris monochrome</title>
+  <g transform="translate(-4,-6)">
+  <path id="upper-link" fill="#512038" d="M9 39 C9 24 20 13 35 13 H57 C65 13 71 19 71 27 C71 35 65 41 57 41 H40 C36 41 34 43 34 47 V56 C34 64 28 70 20 70 C12 70 6 64 6 56 Z"/>
+  <path id="lower-link" transform="rotate(180 50 50)" fill="#512038" d="M9 39 C9 24 20 13 35 13 H57 C65 13 71 19 71 27 C71 35 65 41 57 41 H40 C36 41 34 43 34 47 V56 C34 64 28 70 20 70 C12 70 6 64 6 56 Z"/>
+  </g>
+  <g transform="translate(105,10)">
+  <path id="letter-o" fill="#512038" fill-rule="evenodd" d="M0 35 Q0 16 19 16 H32 Q51 16 51 35 V47 Q51 66 32 66 H19 Q0 66 0 47 Z M16 36 V46 Q16 52 22 52 H29 Q35 52 35 46 V36 Q35 30 29 30 H22 Q16 30 16 36 Z"/>
+  <path id="letter-r" fill="#512038" fill-rule="evenodd" d="M57 17 H72 V23 C77 18 83 15 91 16 H96 V31 H90 C79 31 73 37 73 48 V64 H57 Z"/>
+  <path id="letter-i" fill="#512038" fill-rule="evenodd" d="M102 16 H118 V64 H102 Z M102 1 H118 V12 H102 Z"/>
+  <path id="letter-s" fill="#512038" fill-rule="evenodd" d="M165 21 L159 32 C154 29 148 27 143 27 C140 27 138 28 138 30 C138 33 142 34 148 36 C160 39 167 43 167 51 C167 60 159 66 146 66 C137 66 129 63 123 59 L129 48 C134 52 140 54 146 54 C149 54 152 53 152 51 C152 49 149 48 141 46 C131 43 124 39 124 31 C124 21 133 15 145 15 C153 15 160 17 165 21 Z"/>
+  </g>
+</svg>

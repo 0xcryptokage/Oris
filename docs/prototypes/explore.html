@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore pools · Oris</title>
+<link rel="stylesheet" href="../../frontend/public/branding/tandem/tokens.css">
+<style>
+@font-face {
+  font-family: "Sora";
+  src: url("../../frontend/public/fonts/sora/sora-latin-variable.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+:root { --explore-font: "Sora", Arial, sans-serif; }
+*{box-sizing:border-box}body{margin:0;background:#fff7f2;color:#512038;font:15px/1.45 var(--explore-font)}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button{background:none;border:0}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #8c3c64;outline-offset:3px}button:disabled{cursor:default}header{background:#fff;border-bottom:1px solid #e5cfc8}.nav{height:72px;max-width:1184px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:0 32px}.brand{width:102px;display:block}.tabs{display:flex;gap:6px}.tabs button{padding:8px 16px;border-radius:10px;font-weight:650}.tabs button[aria-current=page]{background:#ffd9cd}.date,.eyebrow,.num,.colhead,.date-small{font-variant-numeric:tabular-nums}.main{max-width:1184px;margin:auto;padding:42px 32px 48px}.intro{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;gap:16px}h1,h2,h3,p{margin:0}h1{font-size:clamp(42px,5vw,64px);line-height:1.02;letter-spacing:-.065em}h2{font-size:30px;letter-spacing:-.05em;line-height:1.1}h3{font-size:18px;letter-spacing:-.03em}.date,.date-small{color:#704c5a;font-size:11px}.market{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}.metric,.breakdown{border-radius:20px;overflow:hidden;position:relative}.metric{background:#512038;color:#fff7f2;padding:25px 28px 21px;min-height:190px}.eyebrow{font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase}.metric strong,.breakdown strong{display:block;letter-spacing:-.06em;line-height:1.08;font-size:45px;margin-top:9px}.metric p{color:#ffd9cd;font-size:13px;margin-top:16px}.breakdown{padding:25px 26px 17px;background:#ffd9cd}.breakdown strong{font-size:37px}.segments{display:flex;gap:3px;height:10px;overflow:hidden;border-radius:8px;margin:18px 0 12px}.dot{width:8px;height:8px;border-radius:3px;display:inline-block}.pools{margin-top:38px}.listhead{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}.filters{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.field,select{background:white;border:1px solid #dcc7bf;border-radius:10px;height:39px}.field{display:flex;align-items:center;padding:0 11px;gap:7px}.field img{width:15px;height:15px;flex:none}.field input{background:transparent;border:0;min-width:0;width:155px;outline:0}.field:focus-within{outline:2px solid #8c3c64}.field input:focus-visible{outline:0}select{font-size:13px;padding:0 8px}.table{background:#fff;border:1px solid #e5cfc8;border-radius:16px;overflow:hidden}.grid{display:grid;grid-template-columns:minmax(210px,1.65fr) minmax(93px,1fr) minmax(94px,1fr) minmax(100px,1fr) 54px;align-items:center;gap:15px;padding:0 20px}.colhead{background:#fff0e9;color:#764d5c;font-size:10px;letter-spacing:.055em;text-transform:uppercase;min-height:36px}.colhead span:not(:first-child),.row>.num{text-align:right}.row{min-height:63px;border-top:1px solid #f0e3df}.row .num{font-size:14px}.row .unknown{font-size:12px;color:#795c65}.pair{display:flex;align-items:center;gap:13px;text-align:left;padding:0;color:#512038}.tokenstack{display:inline-flex;align-items:center;min-width:52px}.coin{display:block;width:31px;height:31px;flex:none;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #fff}.coin+.coin{margin-left:-9px}.pair b{display:block;font-size:16px;letter-spacing:-.025em}.pair small{display:block;color:#775866;font-size:12px}.footer{font-size:12px;color:#745362}.footer{margin-top:13px}.empty{padding:30px;text-align:center}.modalhead{display:flex;align-items:center}.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.mobmetric{display:none}dialog{border:1px solid #e5cfc8;padding:26px;width:min(530px,calc(100% - 28px));border-radius:20px;color:#512038;background:#fff7f2}dialog::backdrop{background:#34132164}.modalhead{justify-content:space-between;gap:10px;margin-bottom:15px}.close{font-size:24px;width:38px;height:38px;border-radius:50%;background:#fff}.side+.bodycopy{color:#704c5a}.subtle{color:#745362}.navbtn:hover,select:hover{background-color:#fff0ea}
+@media(max-width:800px){.nav{height:64px;padding:0 20px}.main{padding:30px 20px 40px}.listhead{align-items:flex-start;flex-direction:column}.metric strong{font-size:37px}.grid{gap:8px;padding:0 12px;grid-template-columns:minmax(150px,1.5fr) 1fr 1fr 1fr 35px}.market{grid-template-columns:1.25fr 1fr}.breakdown{padding:21px}}
+@media(max-width:600px){.nav{height:59px;padding:0 14px}.brand{width:71px}.tabs{gap:1px}.tabs button{padding:7px 9px;font-size:13px}.main{padding:26px 14px 30px}.intro{display:block;margin-bottom:18px}h1{font-size:43px}.date{display:block;margin-top:8px;font-size:10px}.market{grid-template-columns:1fr;gap:9px}.metric{min-height:139px;padding:19px}.metric strong{font-size:37px}.metric p{font-size:11px;margin-top:8px}.pools{margin-top:27px}h2{font-size:25px}.listhead{gap:12px;margin-bottom:12px}.filters{gap:6px;width:100%}.field{width:100%}.field input{width:100%}select{flex:1}.grid{grid-template-columns:minmax(0,1fr) auto 35px;gap:8px;padding:0 10px}.colhead .desktop,.row .desktop{display:none}.mobmetric{display:block;text-align:right}.row .mobmetric{font-size:12px}.pair{gap:8px}.pair b{font-size:14px}.pair small{font-size:11px}.tokenstack{min-width:37px}.coin{width:23px;height:23px}.coin+.coin{margin-left:-7px}.row{min-height:58px}.footer{font-size:10px}.table{border-radius:12px}}
+.desktop-tvl { text-transform: none; }
+.nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); column-gap: 6px; }
+.nav > a { min-width: 0; }
+.nav .brand { max-width: 100%; }
+.sol-price { justify-self: end; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sol-price img { display: block; flex: none; width: 19px; height: 19px; border-radius: 50%; }
+.table { overflow: clip; }
+.metric {
+  --tvl-line: #ffb498;
+  --tvl-tick: #f5cad8;
+  --tvl-grid: #76465f;
+  --tvl-surface: #512038;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 13px;
+}
+.history { grid-column: 2; grid-row: 1 / 4; align-self: center; min-width: 0; }
+.history [data-slot="chart"] { width: 100%; height: 132px; }
+.history .recharts-surface:focus { outline: none; }
+.history .recharts-surface:focus-visible { outline: 1px dashed var(--tvl-tick); outline-offset: 2px; }
+.tvl-tooltip { display: grid; gap: 3px; padding: 6px 9px; border-radius: 8px; background: #fff7f2; color: #512038; box-shadow: 0 4px 10px #2f102a45; font-size: 11px; }
+.breakdown { display: grid; grid-template-columns: minmax(0, 1fr) minmax(106px, 33%); align-items: center; gap: 17px; }
+.breakdown strong { margin-top: 7px; }
+.breakdown .segments { height: 9px; margin: 14px 0 0; }
+.venue-legend { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 11px; }
+.venue-legend li { display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; align-items: center; gap: 5px; }
+.venue-legend .dot { height: 7px; width: 7px; border-radius: 50%; }
+.venue-share { color: #70485a; font-variant-numeric: tabular-nums; text-align: right; }
+.filters { flex-wrap: nowrap; }
+.sort-picker { position: relative; flex: 0 0 auto; }
+.sort-picker select { appearance: none; padding: 0 30px 0 11px; border-radius: 999px; }
+.sort-picker img { position: absolute; top: 50%; right: 10px; width: 15px; height: 15px; transform: translateY(-50%); pointer-events: none; }
+@media (min-width: 601px) and (max-width: 800px) {
+  .breakdown { gap: 10px; padding-inline: 14px; }
+  .breakdown strong { font-size: 30px; }
+}
+@media (max-width: 600px) {
+  .nav { grid-template-columns: minmax(0, 1fr) auto max-content; column-gap: 4px; }
+  .tabs button { padding-inline: 7px; font-size: 12px; }
+  .sol-price { gap: 4px; font-size: 12px; }
+  .sol-price img { width: 17px; height: 17px; }
+  .metric { display: block; padding-bottom: 14px; }
+  .metric .history { width: 100%; margin-top: 11px; }
+  .breakdown { padding: 16px; gap: 13px; }
+  .breakdown strong { font-size: 30px; }
+  .venue-legend { font-size: 10px; gap: 6px; }
+  .field { flex: 1 1 auto; min-width: 0; }
+  .field input { width: 100%; }
+  .history [data-slot="chart"] { height: 105px; }
+}
+@media (max-width: 360px) {
+  .brand { width: 59px; }
+  .tabs button { padding-inline: 6px; }
+  .breakdown .eyebrow { font-size: 10px; letter-spacing: .05em; }
+}
+body { isolation: isolate; }
+.explore-background { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.explore-background svg { display: block; width: 100%; height: 100%; }
+.explore-background .background-mobile { display: none; }
+@media (max-width: 600px) {
+  .explore-background .background-desktop { display: none; }
+  .explore-background .background-mobile { display: block; }
+}
+@media (min-width: 601px) {
+  .mobile-tvl, .intro .date, .metric > p, .pools > .footer { display: none; }
+  
+}
+@media (max-width: 600px) {
+  .desktop-tvl { display: none; }
+}
+.pool-entry { --row-height: 63px; --row-inset: 20px; position: relative; }
+.pool-disclosure summary { cursor: pointer; list-style: none; }
+.pool-disclosure summary::-webkit-details-marker { display: none; }
+.pool-disclosure summary:focus-visible { outline: 2px solid #8c3c64; outline-offset: -2px; }
+.pool-disclosure .pair { min-width: 0; }
+.pool-drawer { min-height: 0; overflow: clip; }
+@media (prefers-reduced-motion: no-preference) {
+  .pool-disclosure::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 240ms cubic-bezier(.2, .7, .25, 1), content-visibility 240ms allow-discrete;
+  }
+  .pool-disclosure[open]::details-content { grid-template-rows: 1fr; }
+}
+.pool-details {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1.1fr) minmax(0, 1.2fr) auto auto;
+  grid-template-areas: "contract activity fee link";
+  align-items: start;
+  gap: 12px clamp(16px, 3vw, 40px);
+  padding: 13px var(--row-inset) 12px;
+  background: #fff7f2;
+  border-top: 1px solid #eddbd5;
+}
+.pool-contract { grid-area: contract; align-self: end; }
+.pool-activity { grid-area: activity; }
+.pool-fee { grid-area: fee; align-self: end; }
+.pool-view { grid-area: link; align-self: end; justify-self: end; }
+.pool-details h3, .pool-details dt { margin: 0 0 4px; color: #745362; font-size: 11px; font-weight: 550; letter-spacing: 0; line-height: 1.35; }
+.pool-details dl, .pool-details dd { margin: 0; }
+.pool-details dd { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.pool-activity dl { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); gap: clamp(8px, 2vw, 14px); }
+.pool-activity dt { font-size: 10px; }
+.pool-contract-value, .pool-view { display: flex; min-height: 26px; align-items: center; gap: 5px; padding: 0; font-size: 12px; font-weight: 650; }
+.pool-contract-value { color: #70485a; }
+.pool-view { color: #8c3c64; text-underline-offset: 3px; white-space: nowrap; }
+.pool-copy-address:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pool-contract-value img, .pool-view img { width: 15px; height: 15px; }
+.pool-address-manual { grid-column: 1 / -1; width: 100%; min-width: 0; padding: 5px 8px; border: 1px solid #dec4bf; border-radius: 6px; font-size: 12px; }
+.pool-calculator { position: absolute; top: calc((var(--row-height) - 34px) / 2); right: var(--row-inset); display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid #dbc6bf; border-radius: 50%; background: #fff0ea; }
+.pool-calculator img { width: 19px; height: 19px; }
+.pool-calculator::after { content: ""; position: absolute; inset: -5px -5px -5px -3px; }
+.pool-calculator:hover, .pool-calculator:focus-visible { background: #ffd9cd; }
+@media (min-width: 601px) and (max-width: 800px) {
+  .pool-entry { --row-inset: 12px; }
+  .grid { grid-template-columns: minmax(150px, 1.5fr) 1fr 1fr 1fr 54px; }
+}
+@media (max-width: 600px) {
+  .pool-entry { --row-height: 58px; --row-inset: 10px; }
+  .grid { grid-template-columns: minmax(0, 1fr) auto 54px; }
+  .pool-details { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "contract link" "activity fee"; gap: 9px 14px; padding: 11px 12px 12px; }
+  .pool-activity dl { grid-template-columns: repeat(2, minmax(max-content, 1fr)) max-content; }
+}
+
+
+#earnings {
+  width: min(504px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: auto;
+  background: transparent;
+  border: 0;
+  border-radius: clamp(20px, 5.65vw, 26px);
+  box-shadow: 0 18px 60px #35142e28;
+}
+#earnings::backdrop { background: #34132168; }
+#earnings [hidden] { display: none; }
+#earnings-view { position: relative; }
+.earnings-icon { position: absolute; right: max(0px, calc(7% - 22px)); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+.earnings-icon svg { width: 21px; height: 21px; }
+.earnings-icon:hover:enabled { background: #51203812; }
+.earnings-icon:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
+#earnings-custom { top: max(0px, calc(9.67% - 22px)); padding: 6px; background-clip: content-box; color: #fff2ed; }
+#earnings-custom:focus-visible { outline-offset: -6px; }
+#earnings-custom:hover { background-color: #fff2ed16; }
+#earnings-share { bottom: max(0px, calc(11.9% - 22px)); color: #512038; }
+#earnings-share:disabled { opacity: .45; }
+#earnings-share-options {
+  position: absolute;
+  right: max(12px, calc(7% - 12px));
+  bottom: calc(max(0px, 11.9% - 22px) + 48px);
+  width: 220px;
+  max-width: calc(100% - 24px);
+  padding: 7px;
+  border: 1px solid #e2c6be;
+  border-radius: 16px;
+  background: #fff7f2;
+  box-shadow: 0 8px 24px #35142e40;
+}
+#earnings-share-options a, #earnings-share-options button {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border-radius: 9px;
+  color: #512038;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: none;
+}
+#earnings-share-options a:hover, #earnings-share-options button:hover { background: #ffe4d7; }
+#earnings-share-options p { margin: -2px 10px 5px; color: #70485a; font-size: 11px; }
+.earnings-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.earnings-quiet, .earnings-primary { border-radius: 12px; padding: 9px 14px; font-weight: 650; font-size: 13px; min-height: 40px; }
+.earnings-quiet { color: #70485a; }
+.earnings-quiet:hover { background: #ffebe1; }
+.earnings-primary { background: #ffaa8d; color: #512038; box-shadow: 0 2px 0 #d98069; }
+.earnings-primary:hover { background: #ffb99e; }
+.earnings-primary:active { transform: translateY(1px); }
+.earnings-primary:disabled { opacity: .5; cursor: default; }
+.earnings-actions { margin-top: 15px; }
+#earnings-art { margin: 0; }
+#earnings-art svg { display: block; width: 100%; height: auto; }
+#earnings-form { padding: 20px; background: #fff9f5; }
+#earnings-form h2 { margin-bottom: 18px; font-size: 19px; }
+#earnings-form label, #earnings-form legend { font-size: 13px; font-weight: 650; }
+#earnings-form fieldset { margin: 17px 0 0; border: 0; padding: 0; }
+.deposit-input { margin-top: 7px; display: flex; align-items: center; gap: 8px; background: white; border: 1px solid #cda8ab; border-radius: 13px; padding: 11px 14px; }
+.deposit-input input { background: transparent; width: 100%; border: 0; min-width: 0; font-size: 24px; font-weight: 600; }
+.deposit-input:focus-within { outline: 2px solid #8c3c64; }
+.deposit-input input:focus { outline: 0; }
+.deposit-input small { font-size: 12px; color: #70485a; }
+.earnings-presets { display: flex; gap: 6px; margin-top: 8px; }
+.earnings-presets button { padding: 5px 10px; border-radius: 8px; background: #ffe4d7; font-size: 12px; }
+.earnings-periods { display: flex; gap: 6px; margin-top: 7px; }
+.earnings-periods label { flex: 1; position: relative; cursor: pointer; }
+.earnings-periods input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.earnings-periods span { display: block; text-align: center; background: white; border: 1px solid #dfc5bf; border-radius: 11px; padding: 10px 2px; }
+.earnings-periods input:checked + span { background: #512038; color: #fff7f2; border-color: #512038; }
+.earnings-periods input:focus-visible + span { outline: 3px solid #8c3c64; outline-offset: 2px; }
+#earnings-status:not(:empty):not(.sr) { position: absolute; bottom: 26%; left: 4%; padding: 6px 10px; border-radius: 8px; background: #fff2ed; color: #512038; font-size: 12px; }
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="explore-background" aria-hidden="true">
+  <svg class="background-desktop" width="1440" height="1066" viewBox="0 0 1440 1066" preserveAspectRatio="none" focusable="false">
+    <defs>
+      <radialGradient id="sun-desktop"><stop stop-color="#ffd9cd"/><stop offset="1" stop-color="#ffd9cd" stop-opacity="0"/></radialGradient>
+      <radialGradient id="rose-desktop"><stop stop-color="#f3cedc" stop-opacity=".75"/><stop offset="1" stop-color="#f3cedc" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1440" height="1066" fill="#fff7f2"/>
+    <ellipse cx="1350" cy="120" rx="760" ry="620" fill="url(#sun-desktop)"/>
+    <ellipse cx="78" cy="865" rx="585" ry="560" fill="url(#rose-desktop)"/>
+    <g data-background-lines fill="none" stroke-linecap="round">
+      <path d="M 894 104 H 1180 Q 1237 104 1266 149 L 1301 204 Q 1327 244 1376 244 H 1500" stroke="#d58071" stroke-opacity=".38" stroke-width="1.6"/>
+      <path d="M 957 128 H 1172 Q 1219 128 1244 166 L 1279 219 Q 1311 268 1371 268 H 1500" stroke="#b87c96" stroke-opacity=".34" stroke-width="1.2"/>
+      <path d="M -52 375 H 60 Q 112 375 112 427 V 523 Q 112 576 62 576 H 46 Q 10 576 10 613 V 855 Q 10 909 64 909 H 287" stroke="#b87c96" stroke-opacity=".38" stroke-width="1.6"/>
+      <path d="M -52 399 H 52 Q 88 399 88 435 V 517 Q 88 552 52 552 H 34 Q -14 552 -14 600 V 861 Q -14 933 58 933 H 230" stroke="#d58071" stroke-opacity=".34" stroke-width="1.2"/>
+    </g>
+  </svg>
+  <svg class="background-mobile" width="390" height="1096" viewBox="0 0 390 1096" preserveAspectRatio="none" focusable="false">
+    <defs>
+      <radialGradient id="sun-mobile"><stop stop-color="#ffd9cd"/><stop offset="1" stop-color="#ffd9cd" stop-opacity="0"/></radialGradient>
+      <radialGradient id="rose-mobile"><stop stop-color="#f3cedc" stop-opacity=".7"/><stop offset="1" stop-color="#f3cedc" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="390" height="1096" fill="#fff7f2"/>
+    <ellipse cx="389" cy="156" rx="351" ry="525" fill="url(#sun-mobile)"/>
+    <ellipse cx="3" cy="879" rx="270" ry="520" fill="url(#rose-mobile)"/>
+    <g data-background-lines fill="none" stroke-linecap="round">
+      <path d="M 250 78 H 302 Q 341 78 341 117 V 132 Q 341 166 375 166 H 436" stroke="#d58071" stroke-opacity=".4" stroke-width="1.7"/>
+      <path d="M 274 94 H 302 Q 325 94 325 117 V 136 Q 325 182 371 182 H 430" stroke="#b87c96" stroke-opacity=".36" stroke-width="1.2"/>
+      <path d="M -35 340 H 3 Q 41 340 41 378 V 429 Q 41 466 4 466 H -8 V 856 Q -8 901 37 901 H 141" stroke="#b87c96" stroke-opacity=".4" stroke-width="1.7"/>
+      <path d="M -35 357 H 2 Q 24 357 24 379 V 422 Q 24 448 -2 448 H -24 V 860 Q -24 918 34 918 H 180" stroke="#d58071" stroke-opacity=".34" stroke-width="1.2"/>
+    </g>
+  </svg>
+</div>
+<header><div class="nav">
+  <a href="#top" aria-label="Oris Explore"><img class="brand" src="../../frontend/public/branding/tandem/oris-lockup.svg" alt="Oris"></a>
+  <nav class="tabs" aria-label="Primary"><button class="navbtn" id="explore" aria-current="page">Explore</button><button class="navbtn" id="searchtab">Search</button><button class="navbtn" id="profile">Profile</button></nav>
+  <span class="sol-price" id="sol-price">
+    <img src="../../frontend/public/icons/tokens/sol.png" alt="Solana">
+    <span id="sol-usd"></span>
+  </span>
+</div></header>
+<main class="main" id="top"><div class="intro"><h1>Explore pools</h1><p class="date">07 Dec 2026, 12:00 UTC</p></div>
+<section class="market" aria-label="Market overview">
+  <div class="metric">
+    <div class="eyebrow"><span class="desktop-tvl">Solana Chain TVL</span><span class="mobile-tvl">Tracked liquidity</span></div>
+    <strong id="tracked-tvl"></strong>
+    <p id="tracked-count"></p>
+    <div class="history" id="tvl-chart"></div>
+  </div>
+  <div class="breakdown">
+    <div class="volume-summary">
+      <div class="eyebrow">24h trading volume</div>
+      <strong id="total-volume"></strong>
+      <div class="segments" id="volume-bar" aria-hidden="true"></div>
+    </div>
+    <ul class="venue-legend" id="volume-legend" aria-label="Volume by venue"></ul>
+  </div>
+</section>
+<section class="pools" aria-label="Pool explorer">
+<div class="listhead">
+  <h2>Pool explorer</h2>
+  <div class="filters">
+    <div class="sort-picker">
+      <select id="sort" aria-label="Sort pools">
+        <option value="volume">24h volume</option>
+        <option value="liq">Liquidity</option>
+        <option value="apr">Fee APR</option>
+      </select>
+      <img src="../../frontend/public/icons/chevron-down.svg" alt="">
+    </div>
+    <label class="field">
+      <img src="../../frontend/public/icons/search.svg" alt="">
+      <input id="search" type="search" aria-label="Search pools" placeholder="Search pools">
+    </label>
+  </div>
+</div>
+<div class="table"><div class="grid colhead"><span>Pool / DEX</span><span class="desktop">Liquidity</span><span class="desktop">24h volume</span><span class="desktop">Est. fee APR</span><span class="mobmetric" id="mobilelabel">24h volume</span><span aria-hidden="true"></span></div><div id="rows"></div></div>
+<p id="pool-details-status" class="sr" role="status"></p>
+<p class="footer">Fee APR is an annualized estimate.</p></section></main>
+<dialog id="panel"><div class="modalhead"><h2 id="paneltitle"></h2><button class="close" aria-label="Close dialog" id="close">×</button></div><div id="panelbody"></div></dialog>
+<dialog id="earnings" aria-label="Pool earnings">
+  <div id="earnings-view">
+    <figure id="earnings-art"></figure>
+    <button type="button" class="earnings-icon" id="earnings-custom" aria-label="Customize earnings" title="Customize earnings" aria-controls="earnings-form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+    <button type="button" class="earnings-icon" id="earnings-share" aria-label="Share card" title="Share card" aria-controls="earnings-share-options" aria-expanded="false" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 13v7h14v-7"/></svg></button>
+    <div id="earnings-share-options" role="group" aria-label="Share options" hidden>
+      <a id="earnings-x" target="_blank" rel="noopener noreferrer" aria-describedby="earnings-x-hint">Share on X</a>
+      <p id="earnings-x-hint">Attach the saved JPG in X.</p>
+      <button type="button" id="earnings-download">Download JPG</button>
+    </div>
+  </div>
+  <form id="earnings-form" hidden>
+    <h2>Customize</h2>
+    <label for="earnings-deposit">Hypothetical deposit</label>
+    <div class="deposit-input"><span aria-hidden="true">$</span><input id="earnings-deposit" type="number" aria-label="Hypothetical deposit in USD" min="0.01" step="0.01" required inputmode="decimal"><small>USD</small></div>
+    <div class="earnings-presets" aria-label="Quick deposit amounts"><button type="button" data-amount="500">$500</button><button type="button" data-amount="1000">$1,000</button><button type="button" data-amount="2500">$2,500</button></div>
+    <fieldset><legend>Period</legend><div class="earnings-periods">
+      <label><input type="radio" name="period" value="1"><span>24 hours</span></label>
+      <label><input type="radio" name="period" value="7" checked><span>7 days</span></label>
+      <label><input type="radio" name="period" value="30"><span>30 days</span></label>
+    </div></fieldset>
+    <div class="earnings-actions"><button class="earnings-quiet" type="button" id="earnings-cancel">Cancel</button><button class="earnings-primary" type="submit">Apply</button></div>
+  </form>
+  <p id="earnings-status" role="status"></p>
+</dialog>
+<script src="explore-data.js"></script>
+<script src="earnings-card.js"></script>
+<script src="fomo.js"></script>
+<script src="../../frontend/node_modules/animejs/dist/bundles/anime.umd.min.js"></script>
+<script src="explore-background.js"></script>
+<script>
+const $=id=>document.getElementById(id), expanded=new Set(), reduced=matchMedia('(prefers-reduced-motion: reduce)');
+reduced.addEventListener('change', event => { if (event.matches) finishEarningsIntro(); });
+$('earnings').addEventListener('close', () => { if (!$('earnings').open) finishEarningsIntro(); });
+const money=(m,digits=2)=>m>=1?'$'+m.toFixed(digits)+'M':'$'+Math.round(m*1000)+'K';
+const apr=p=>p.apr==null?'Unavailable':p.apr.toFixed(2)+'%';
+const byId=id=>pools.find(p=>p.id===id);
+function coin(name) {
+ return '<img class="coin" src="../../frontend/public/icons/tokens/' + name.toLowerCase() + '.png" width="31" height="31" alt="">';
+}
+function poolDetails(pool, label) {
+ const detail = poolDetailValues(pool);
+ const address = pool.address
+   ? `<button type="button" class="pool-contract-value pool-copy-address" data-copy-address="${pool.id}" title="${pool.address}" aria-label="Copy pool contract for ${label}">
+        <span>${pool.address.slice(0, 4)}…${pool.address.slice(-4)}</span>
+        <img src="../../frontend/public/icons/copy.svg" alt="">
+      </button>`
+   : '<p class="pool-contract-value">Unavailable</p>';
+ return `<div class="pool-drawer">
+   <div class="pool-details">
+     <div class="pool-contract"><h3>Pool contract</h3>${address}</div>
+     <a class="pool-view" href="${poolUrl(pool)}" target="_blank" rel="noopener noreferrer" aria-label="View ${label} pool (opens in a new tab)">
+       View pool <img src="../../frontend/public/icons/external-link.svg" alt="">
+     </a>
+     <div class="pool-activity">
+       <h3>24h activity</h3>
+       <dl>
+         <div><dt>Buys</dt><dd>${detail.buys}</dd></div>
+         <div><dt>Sells</dt><dd>${detail.sells}</dd></div>
+         <div><dt>Unique wallets</dt><dd>${detail.wallets}</dd></div>
+       </dl>
+     </div>
+     <dl class="pool-fee"><dt>Swap fee</dt><dd>${detail.swapFee}</dd></dl>
+   </div>
+ </div>`;
+}
+
+function drawRows(){
+ const q=$('search').value.toLowerCase().trim(),sort=$('sort').value, key=sort==='volume'?'vol':sort;
+ const list=pools.filter(p=>(p.pair+' '+p.dex).toLowerCase().includes(q)).sort((a,b)=>(b[key]??-1)-(a[key]??-1));
+ $('mobilelabel').textContent={vol:'24h volume',liq:'Liquidity',apr:'Fee APR'}[key];
+ $('rows').innerHTML = list.map(p => {
+   const open = expanded.has(p.id);
+   const label = p.pair + ' on ' + p.dex;
+   const mobileValue = key === 'apr' ? apr(p) : money(p[key], key === 'liq' ? 1 : 2);
+   return `<div class="pool-entry">
+     <details class="pool-disclosure" data-pool="${p.id}" ${open ? 'open' : ''}>
+       <summary class="grid row" data-detail="${p.id}" aria-label="${label} details">
+         <span class="pair">
+           <span class="tokenstack">${p.pair.split(' / ').map(coin).join('')}</span>
+           <span><b>${p.pair}</b><small>${p.dex}</small></span>
+         </span>
+         <span class="num desktop">${money(p.liq,1)}</span><span class="num desktop">${money(p.vol)}</span>
+         <span class="num desktop ${p.apr == null ? 'unknown' : ''}">${apr(p)}</span><span class="num mobmetric">${mobileValue}</span>
+       </summary>
+       ${poolDetails(p, label)}
+     </details>
+     <button class="pool-calculator" data-fomo="${p.id}" aria-haspopup="dialog" title="FOMO calculator" aria-label="Open FOMO calculator for ${label}">
+       <img src="../../frontend/public/icons/moneybag.svg" alt="">
+     </button>
+   </div>`;
+ }).join('') || '<div class="empty">No pools match your search.</div>';
+}
+function show(title,html){$('paneltitle').textContent=title;$('panelbody').innerHTML=html;$('panel').setAttribute('aria-labelledby','paneltitle');$('panel').showModal();$('close').focus();}
+async function copyPoolAddress(button) {
+ const pool = byId(button.dataset.copyAddress);
+ const status = $('pool-details-status');
+ try {
+   await navigator.clipboard.writeText(pool.address);
+   status.textContent = 'Pool address copied.';
+   const text = button.querySelector('span');
+   const abbreviated = pool.address.slice(0, 4) + '…' + pool.address.slice(-4);
+   text.textContent = 'Copied';
+   setTimeout(() => { text.textContent = abbreviated; }, 1500);
+ } catch {
+   const details = button.closest('.pool-details');
+   let field = details.querySelector('.pool-address-manual');
+   if (!field) {
+     field = document.createElement('input');
+     field.className = 'pool-address-manual';
+     field.readOnly = true;
+     field.value = pool.address;
+     field.setAttribute('aria-label', 'Pool address');
+     details.append(field);
+   }
+   field.focus();
+   field.select();
+   status.textContent = 'Pool address selected for copying.';
+ }
+}
+$('rows').onclick = event => {
+ const button = event.target.closest('[data-fomo]');
+ if (button) showFomo(button.dataset.fomo);
+ const copy = event.target.closest('[data-copy-address]');
+ if (copy) copyPoolAddress(copy);
+};
+$('rows').addEventListener('toggle', event => {
+ const disclosure = event.target;
+ if (!disclosure.matches('.pool-disclosure')) return;
+ if (disclosure.open) expanded.add(disclosure.dataset.pool);
+ else expanded.delete(disclosure.dataset.pool);
+}, true);
+$('close').onclick=()=>$('panel').close();$('panel').onclick=e=>{if(e.target===$('panel')){const r=$('panel').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('panel').close()}};
+$('search').oninput=drawRows;$('sort').onchange=drawRows;
+$('searchtab').onclick=()=>{$('search').scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});$('search').focus({preventScroll:true})};
+$('explore').onclick=()=>{scrollTo({top:0,behavior:reduced.matches?'instant':'smooth'})};
+$('profile').onclick=()=>show('Profile','<p class="bodycopy">Guest</p>');
+
+const venueColors = ['#512038', '#c94230', '#8c3c64', '#916960'];
+$('sol-usd').textContent = new Intl.NumberFormat('en-US', { style:'currency', currency:'USD' }).format(solQuote.usd);
+$('sol-price').title = 'SOL price from CoinGecko · ' + solQuote.asOf;
+$('tracked-tvl').textContent = money(trackedTvl, 1);
+$('tracked-count').textContent = 'Across ' + pools.length + ' pools on ' + venues.length + ' DEXs';
+$('total-volume').textContent = money(totalVolume / 100);
+$('tvl-chart').dataset.samples = JSON.stringify(tvlHistory);
+$('volume-bar').innerHTML = volumeGroups.map(([, volume], i) =>
+  '<i style="flex:' + volume + ';background:' + venueColors[i] + '"></i>').join('');
+$('volume-legend').innerHTML = volumeGroups.map(([venue, volume], i) =>
+  '<li><i class="dot" aria-hidden="true" style="background:' + venueColors[i] + '"></i><span>' +
+  venue + '</span><span class="venue-share">' + (volume * 100 / totalVolume).toFixed(1) + '%</span></li>').join('');
+drawRows();
+
+</script>
+<script src="explore-chart.bundle.js"></script>
+</body></html>

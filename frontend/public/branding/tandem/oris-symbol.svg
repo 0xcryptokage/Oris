@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="Oris Tandem symbol">
+  <title>Oris Tandem symbol</title>
+  <path id="upper-link" fill="#512038" d="M9 39 C9 24 20 13 35 13 H57 C65 13 71 19 71 27 C71 35 65 41 57 41 H40 C36 41 34 43 34 47 V56 C34 64 28 70 20 70 C12 70 6 64 6 56 Z"/>
+  <path id="lower-link" transform="rotate(180 50 50)" fill="#C94230" d="M9 39 C9 24 20 13 35 13 H57 C65 13 71 19 71 27 C71 35 65 41 57 41 H40 C36 41 34 43 34 47 V56 C34 64 28 70 20 70 C12 70 6 64 6 56 Z"/>
+</svg>
