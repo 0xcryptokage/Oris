@@ -29,7 +29,7 @@ export function BitcoinForecastChart({ history, spot, projection, holdPrice }: O
 }
 
 function LivePlot({ history, spot, projection, holdPrice }: ChartData) {
-  const [scale, setScale] = useState<ChartScale>("1s")
+  const [scale, setScale] = useState<ChartScale>("5m")
   const observed = useMemo(() => {
     const opening = projection?.[0]
     if (!opening || opening.time > spot.time || history.some((point) => point.time === opening.time && point.price === opening.price)) return history
