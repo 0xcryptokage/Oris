@@ -3,6 +3,7 @@ mod coingecko;
 mod earnings;
 mod fee_apr;
 mod forecast;
+mod pool_links;
 mod pool_search;
 mod protocol_fees;
 mod traders;
@@ -47,6 +48,7 @@ pub struct Pool {
     dex: String,
     #[serde(skip)]
     dex_id: String,
+    liquidity_url: Option<String>,
     base: Token,
     quote: Token,
     liquidity_usd: Option<Decimal>,
@@ -304,6 +306,7 @@ mod tests {
             address: "address".into(),
             dex: dex.into(),
             dex_id: dex.into(),
+            liquidity_url: None,
             base: token.clone(),
             quote: token,
             liquidity_usd: Some(liquidity.into()),

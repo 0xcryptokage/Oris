@@ -17,9 +17,9 @@ use crate::{
 
 const SOLANA_RPC: &str = "https://api.mainnet.solana.com";
 pub(crate) const METEORA_POOLS: &str = "https://dlmm.datapi.meteora.ag/pools";
-const WHIRLPOOL_PROGRAM: &str = "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc";
+pub(super) const WHIRLPOOL_PROGRAM: &str = "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc";
 const ORCA_SWAP_PROGRAM: &str = "9W959DqEETiGZocYWCQPaJ6sBmUzgfxXfqGeTEdp3aQP";
-const METEORA_PROGRAM: &str = "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo";
+pub(super) const METEORA_PROGRAM: &str = "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo";
 const PUMP_SWAP_PROGRAM: &str = "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA";
 const PUMP_FEE_PROGRAM: &str = "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ";
 const PUMP_USDC_POOL: &str = "2uF4Xh61rDwxnG9woyxsVQP7zuA6kLFpb3NvnRQeoiSd";
@@ -110,6 +110,11 @@ async fn enrich_onchain(client: &Client, pools: &mut [Pool]) {
         let Some(data) = account.decode() else {
             continue;
         };
+        // CoinGecko groups several pool programs under each of these exchange IDs.
+        if matches!(pool.dex_id.as_str(), "orca" | "meteora") {
+            pool.liquidity_url =
+                crate::pool_links::liquidity_url(&pool.dex_id, &pool.address, Some(&account.owner));
+        }
         if account.owner == METEORA_PROGRAM && data.starts_with(&METEORA_PAIR_ACCOUNT) {
             pool.lp_fees = Some(LpFees::Meteora);
             let client = client.clone();

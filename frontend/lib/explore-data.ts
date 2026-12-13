@@ -3,6 +3,7 @@ type ApiToken = { mint: string; symbol: string | null; imageUrl?: string | null 
 export type ApiPool = {
   address: string
   dex: string
+  liquidityUrl: string | null
   base: ApiToken
   quote: ApiToken
   liquidityUsd: string | null
@@ -67,8 +68,4 @@ export function tokenLabel(token: ApiToken) {
 
 export function presentPool(pool: ApiPool): Pool {
   return { ...pool, pair: `${tokenLabel(pool.base)} / ${tokenLabel(pool.quote)}` }
-}
-
-export function poolUrl(pool: Pool) {
-  return `https://www.geckoterminal.com/solana/pools/${pool.address}`
 }

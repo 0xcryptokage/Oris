@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
-import { poolUrl, presentPool, tokenIcon, tokenLabel, type MarketSnapshot, type Pool } from "../lib/explore-data"
+import { presentPool, tokenIcon, tokenLabel, type MarketSnapshot, type Pool } from "../lib/explore-data"
 import { EarningsDialog } from "./earnings-dialog"
 import { calculateEarningsLabel } from "../lib/earnings-card"
 import { GlassPanelBackdrop } from "./glass-panel-backdrop"
@@ -144,15 +144,17 @@ function PoolDetails({ pool, label }: { pool: Pool; label: string }) {
             </button>
           ) : <p className="pool-contract-value">Unavailable</p>}
         </div>
-        <a
-          className="pool-view"
-          href={poolUrl(pool)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`View ${label} pool (opens in a new tab)`}
-        >
-          View pool <img src="/icons/external-link.svg" width="15" height="15" alt="" />
-        </a>
+        {pool.liquidityUrl && (
+          <a
+            className="pool-view"
+            href={pool.liquidityUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`View ${label} pool to add liquidity (opens in a new tab)`}
+          >
+            View pool <img src="/icons/external-link.svg" width="15" height="15" alt="" />
+          </a>
+        )}
         <div className="pool-activity">
           <h3>24h activity</h3>
           <dl>

@@ -11,7 +11,7 @@ use reqwest::{
 use rust_decimal::{Decimal, prelude::FromPrimitive};
 use serde::{Deserialize, de::IgnoredAny};
 
-use crate::{Pool, SolQuote, Source, Token, fee_apr, now};
+use crate::{Pool, SolQuote, Source, Token, fee_apr, now, pool_links};
 
 const PRO_API: &str = "https://pro-api.coingecko.com/api/v3";
 const PRO_POOLS_API: &str = "https://pro-api.coingecko.com/api/v3/onchain";
@@ -609,6 +609,7 @@ impl PoolResponse {
                     liquidity_usd,
                 );
                 Some(Pool {
+                    liquidity_url: pool_links::liquidity_url(&dex_id, &attrs.address, None),
                     address: attrs.address,
                     dex,
                     dex_id,
