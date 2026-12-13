@@ -95,6 +95,32 @@
   font-weight: inherit;
 }
 
+.btc-price-loading {
+  display: inline-grid;
+  place-items: center;
+  height: 1lh;
+  vertical-align: top;
+}
+
+.btc-price-loading::before {
+  content: "";
+  width: clamp(14px, .62em, 24px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-top-color: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btc-price-loading::before {
+    animation: btc-price-spin 750ms linear infinite;
+  }
+}
+
+@keyframes btc-price-spin {
+  to { transform: rotate(1turn); }
+}
+
 .btc-direction {
   display: grid;
   flex: none;

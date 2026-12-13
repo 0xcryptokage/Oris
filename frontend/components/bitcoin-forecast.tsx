@@ -9,12 +9,22 @@ import { useCoinbaseTrades } from "./use-coinbase-trades"
 
 const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 })
 const openingTime = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+const roundLoadingWindowMs = 15_000
+
+function PriceLoading({ label }: { label: string }) {
+  return (
+    <span className="btc-price-loading" role="status">
+      <span className="sr-only">{label}</span>
+    </span>
+  )
+}
 
 export function BitcoinForecast({ viewedAt, snapshot }: { viewedAt: number; snapshot: ForecastBootstrap | null }) {
   const { history, spot, connected } = useCoinbaseTrades(snapshot?.bitcoin)
   const initialTime = snapshot?.round?.serverTime ?? viewedAt
   const [round, setRound] = useState(snapshot?.round ?? null)
   const [now, setNow] = useState(initialTime)
+  const [initialRoundPending, setInitialRoundPending] = useState(snapshot == null)
 
   useEffect(() => {
     let request: AbortController | null = null
@@ -43,7 +53,7 @@ export function BitcoinForecast({ viewedAt, snapshot }: { viewedAt: number; snap
               ? { ...latest, forecast: current.forecast }
               : latest)
             const untilOpening = latest.endsAt - serverNow
-            delay = !latest.forecast && serverNow - latest.startsAt < 15_000
+            delay = !latest.forecast && serverNow - latest.startsAt < roundLoadingWindowMs
               ? 750
               : Math.max(250, Math.min(30_000, untilOpening + 100))
           }
@@ -52,7 +62,10 @@ export function BitcoinForecast({ viewedAt, snapshot }: { viewedAt: number; snap
         // Keep drawing the locked forecast until this round ends.
       } finally {
         request = null
-        if (!abort.signal.aborted) poller = window.setTimeout(refresh, delay)
+        if (!abort.signal.aborted) {
+          setInitialRoundPending(false)
+          poller = window.setTimeout(refresh, delay)
+        }
       }
     }
 
@@ -70,6 +83,7 @@ export function BitcoinForecast({ viewedAt, snapshot }: { viewedAt: number; snap
 
   const startsAt = roundOpening(now)
   const activeRound = round?.startsAt === startsAt ? round : null
+  const roundLoading = initialRoundPending || now - startsAt < roundLoadingWindowMs
   const forecast = activeRound?.forecast
   const projection = useMemo(() => sampleForecast(forecast), [forecast])
   const openingPrice = projection?.[0].price ?? activeRound?.openingPrice
@@ -100,13 +114,19 @@ export function BitcoinForecast({ viewedAt, snapshot }: { viewedAt: number; snap
           <div className="btc-price-heading">
             <div>
               <h2 id="forecast-heading">Opening price</h2>
-              <strong className="btc-price">{openingPrice == null ? "—" : usd.format(openingPrice)}</strong>
+              <strong className="btc-price">
+                {openingPrice != null ? usd.format(openingPrice)
+                  : roundLoading ? <PriceLoading label="Loading opening price" /> : "—"}
+              </strong>
               <time className="btc-open-time" dateTime={new Date(startsAt).toISOString()}>{openingTime.format(startsAt)} UTC</time>
             </div>
             <div className="btc-projection">
               <h3>5 min forecast</h3>
               <div className="btc-projection-price">
-                <strong>{projected ? usd.format(projected.price) : "—"}</strong>
+                <strong>
+                  {projected ? usd.format(projected.price)
+                    : roundLoading ? <PriceLoading label="Loading five-minute forecast" /> : "—"}
+                </strong>
                 {Direction && <span className={`btc-direction${change > 0 ? " is-up" : " is-down"}`}>
                   <Direction size={18} strokeWidth={2.5} aria-hidden="true" />
                   <span className="sr-only">{change > 0 ? "Forecast up" : "Forecast down"}</span>
