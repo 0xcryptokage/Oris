@@ -91,7 +91,7 @@ export function OrisHeader({ initialQuote, viewedAt }: {
           <GlassLayer tint={0.64} blur={10} optics={navGlass} swell={false} />
           <NavGlassThumb activePath={pathname} />
           {pages.map(({ href, label, Icon }) => (
-            <Link key={href} className="navbtn" href={href} prefetch={href === "/traders" ? false : undefined}
+            <Link key={href} className="navbtn" href={href}
               aria-current={pathname === href ? "page" : undefined}>
               <Icon size={17} aria-hidden="true" />{label}
             </Link>

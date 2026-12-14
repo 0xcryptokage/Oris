@@ -226,6 +226,17 @@ button:disabled {
   gap: 16px;
 }
 
+.market-loading-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.market-loading-title .btc-price-loading {
+  flex: none;
+  font-size: 24px;
+}
+
 h1, h2, h3, p {
   margin: 0;
 }
