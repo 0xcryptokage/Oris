@@ -5,7 +5,7 @@ import { readMarket } from "../lib/market-api"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "BTC Forecast · Oris",
+  title: "ORIS",
   description: "Follow Bitcoin’s live USD price and five-minute forecast.",
   icons: { icon: "/branding/tandem/oris-symbol.svg" },
 }
