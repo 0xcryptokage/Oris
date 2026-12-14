@@ -99,6 +99,8 @@ Generate a shared API token with `openssl rand -hex 32`. Set it as `ORIS_API_TOK
 | Railway | Choose `/backend` as the root, use Railpack and set `RAILPACK_RUST_VERSION=1.100.1` and `RAILPACK_BUILD_APT_PACKAGES=... cmake`. Add `COINGECKO_API_KEY` and the shared token. Set the health check to `/health`, generate an HTTPS domain and mount a volume at `/app/data` to retain the forecasts, tally and snapshots. |
 | Vercel | Choose `frontend` as the root, Next.js and Node.js 24. Set `ENABLE_EXPERIMENTAL_COREPACK=1`, `ORIS_API_URL` to the Railway HTTPS origin and the shared token. Use `corepack pnpm install --frozen-lockfile` to install and `corepack pnpm build` to build. |
 
+In the Railway backend service settings, set **Watch Paths** to `/backend/**` so GitHub pushes only redeploy the backend when files in that directory change.
+
 [Railpack Rust](https://railpack.com/languages/rust) · [Build packages](https://railpack.com/guides/installing-packages) · [Railway health checks](https://docs.railway.com/deployments/healthchecks) · [Railway volumes](https://docs.railway.com/volumes) · [Vercel Corepack setup](https://vercel.com/docs/builds/configure-a-build#corepack) · [Vercel environment variables](https://vercel.com/docs/environment-variables)
 
 ## Design and demo
