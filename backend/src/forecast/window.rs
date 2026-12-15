@@ -19,6 +19,7 @@ use crate::CoinGecko;
 const WINDOW_MS: u64 = 300_000;
 const PREPARE_MS: u64 = 30_000;
 const OPENING_GRACE_MS: u64 = 12_000;
+const PUBLISH_RESERVE_MS: u64 = 250;
 const CLOSING_GRACE_MS: u64 = 20_000;
 const FILE: &str = "data/btc-forecast-window.json";
 
@@ -150,7 +151,6 @@ pub(super) async fn publish(
     client: CoinGecko,
 ) {
     let mut hourly = signals::Hourly::default();
-    settle_due(&state, &locked).await;
     let time = clock_ms();
     let mut starts_at = opening(time);
     if time >= starts_at + OPENING_GRACE_MS
@@ -165,56 +165,101 @@ pub(super) async fn publish(
 
     loop {
         sleep_until(starts_at.saturating_sub(PREPARE_MS)).await;
-        let subscription =
-            (clock_ms() < starts_at + OPENING_GRACE_MS).then(|| state.trades.subscribe());
+        let deadline = starts_at + OPENING_GRACE_MS;
+        let subscription = (clock_ms() < deadline).then(|| state.trades.subscribe());
+        let warm_budget = fetch_budget(starts_at);
+        let mut warmed = if warm_budget.is_zero() {
+            Vec::new()
+        } else {
+            signals::orca_bars(&client, starts_at, warm_budget).await
+        };
         sleep_until(starts_at).await;
-        if subscription.is_some() {
-            let (closing, mut frame) = tokio::join!(
-                settle_due(&state, &locked),
-                signals::load(&client, &mut hourly, starts_at),
-            );
-            let anchor =
-                closing.and_then(|(ends_at, point)| (ends_at == starts_at).then_some(point));
+
+        let mut published = false;
+        if subscription.is_some() && clock_ms() < deadline {
+            let mut frame =
+                signals::load(&client, &mut hourly, starts_at, fetch_budget(deadline)).await;
             let mut retried = false;
-            while clock_ms() < starts_at + OPENING_GRACE_MS {
-                let opening = anchor.or_else(|| state.history.borrow().opening_at(starts_at));
-                if let Some(anchor) = opening {
+            while clock_ms() < deadline {
+                let anchor = state.history.borrow().closing_at(starts_at);
+                if let Some(anchor) = anchor {
                     let swaps = state.trades.swaps_before(starts_at);
-                    if let Some(projection) = project(starts_at, anchor, swaps, &frame) {
-                        let mut record = locked.borrow().clone();
-                        record.projection = Some(projection);
-                        commit(&locked, record);
+                    let mut projection = project(starts_at, anchor, swaps, &frame);
+                    if projection.is_none() && !warmed.is_empty() {
+                        signals::merge_orca(&mut frame, std::mem::take(&mut warmed), Vec::new());
+                        projection = project(starts_at, anchor, swaps, &frame);
+                    }
+                    if let Some(projection) = projection {
+                        publish_projection(&state, &locked, projection);
+                        published = true;
                         break;
                     }
-                    if !retried && clock_ms() >= starts_at + 2_000 {
+
+                    // Only the primary bars can be indispensable here. Keep
+                    // the inputs already received and bound the retry by the
+                    // actual time remaining before this opening expires.
+                    if !retried && !fetch_budget(deadline).is_zero() {
                         retried = true;
-                        frame = signals::load(&client, &mut hourly, starts_at).await;
+                        let orca =
+                            signals::orca_bars(&client, starts_at, fetch_budget(deadline)).await;
+                        signals::merge_orca(&mut frame, Vec::new(), orca);
+                        continue;
                     }
                 }
-                sleep(Duration::from_millis(250)).await;
+                sleep(Duration::from_millis(100)).await;
             }
-        } else {
+        }
+        if !published {
+            tracing::warn!(
+                starts_at,
+                opening_price_available = state.history.borrow().closing_at(starts_at).is_some(),
+                "BTC forecast opening deadline missed"
+            );
+            // Allow remaining time for the previous forecast's close without
+            // putting settlement in front of the next forecast publication.
             settle_due(&state, &locked).await;
         }
         starts_at = opening(clock_ms().max(starts_at)) + WINDOW_MS;
     }
 }
 
-async fn settle_due(
+fn fetch_budget(deadline: u64) -> Duration {
+    Duration::from_millis(deadline.saturating_sub(clock_ms().saturating_add(PUBLISH_RESERVE_MS)))
+}
+
+fn publish_projection(
     state: &ForecastState,
     locked: &watch::Sender<ForecastRecord>,
-) -> Option<(u64, Point)> {
+    projection: Projection,
+) {
     let mut record = locked.borrow().clone();
-    let ends_at = record.pending()?.starts_at + WINDOW_MS;
+    if let Some(ends_at) = record.pending().map(|prior| prior.starts_at + WINDOW_MS)
+        && ends_at <= projection.starts_at
+    {
+        let close = if ends_at == projection.starts_at {
+            projection.knots.first().copied()
+        } else {
+            state.history.borrow().closing_at(ends_at)
+        };
+        record.settle(close);
+    }
+    record.projection = Some(projection);
+    commit(locked, record);
+}
+
+async fn settle_due(state: &ForecastState, locked: &watch::Sender<ForecastRecord>) {
+    let mut record = locked.borrow().clone();
+    let Some(ends_at) = record
+        .pending()
+        .map(|projection| projection.starts_at + WINDOW_MS)
+    else {
+        return;
+    };
     let time = clock_ms();
     if time < ends_at {
-        return None;
+        return;
     }
-    let deadline = if time - ends_at < WINDOW_MS {
-        (ends_at + CLOSING_GRACE_MS).max(time + 7_000)
-    } else {
-        ends_at + CLOSING_GRACE_MS
-    };
+    let deadline = ends_at + CLOSING_GRACE_MS;
     let close = loop {
         let close = state.history.borrow().closing_at(ends_at);
         if close.is_some() || clock_ms() >= deadline {
@@ -224,7 +269,6 @@ async fn settle_due(
     };
     record.settle(close);
     commit(locked, record);
-    close.map(|point| (ends_at, point))
 }
 
 fn commit(locked: &watch::Sender<ForecastRecord>, record: ForecastRecord) {

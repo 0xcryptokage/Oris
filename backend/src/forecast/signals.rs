@@ -1,5 +1,8 @@
 //! One shared CoinGecko input frame per UTC opening, independent of viewer count.
-use std::{collections::HashSet, time::Duration};
+use std::{
+    collections::{BTreeMap, HashSet},
+    time::Duration,
+};
 
 use serde::Deserialize;
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
@@ -27,7 +30,12 @@ struct Chart {
 }
 
 impl Hourly {
-    async fn read(&mut self, client: &CoinGecko, opening: u64) -> Vec<(u64, f64)> {
+    async fn read(
+        &mut self,
+        client: &CoinGecko,
+        opening: u64,
+        budget: Duration,
+    ) -> Vec<(u64, f64)> {
         let hour = opening / 3600 * 3600;
         if self.as_of != hour {
             let params = [
@@ -37,7 +45,7 @@ impl Hourly {
                 ("to", &hour.to_string()),
             ];
             let request = client.pro::<Chart>("/coins/bitcoin/market_chart/range", &params);
-            if let Ok(Ok(chart)) = timeout(Duration::from_secs(4), request).await {
+            if let Ok(Ok(chart)) = timeout(budget.min(Duration::from_secs(4)), request).await {
                 let mut prices: Vec<_> = chart
                     .prices
                     .into_iter()
@@ -142,9 +150,9 @@ async fn flow(client: &CoinGecko, opening: u64) -> Option<Flow> {
     None
 }
 
-async fn bars(client: &CoinGecko, pool: &str, opening: u64) -> Vec<Bar> {
+async fn bars(client: &CoinGecko, pool: &str, opening: u64, budget: Duration) -> Vec<Bar> {
     timeout(
-        Duration::from_secs(5),
+        budget.min(Duration::from_secs(5)),
         pool_bars(client, pool, "84", opening),
     )
     .await
@@ -153,14 +161,36 @@ async fn bars(client: &CoinGecko, pool: &str, opening: u64) -> Vec<Bar> {
     .unwrap_or_default()
 }
 
-pub(super) async fn load(client: &CoinGecko, hourly: &mut Hourly, start_ms: u64) -> Frame {
+pub(super) async fn orca_bars(client: &CoinGecko, start_ms: u64, budget: Duration) -> Vec<Bar> {
+    bars(client, ORCA_BTC_POOL, start_ms / 1000, budget).await
+}
+
+pub(super) fn merge_orca(frame: &mut Frame, earlier: Vec<Bar>, fresh: Vec<Bar>) {
+    if earlier.is_empty() && fresh.is_empty() {
+        return;
+    }
+    let bars = earlier
+        .into_iter()
+        .chain(std::mem::take(&mut frame.pools[0]))
+        .chain(fresh)
+        .map(|bar| (bar.end, bar))
+        .collect::<BTreeMap<_, _>>();
+    frame.pools[0] = bars.into_values().collect();
+}
+
+pub(super) async fn load(
+    client: &CoinGecko,
+    hourly: &mut Hourly,
+    start_ms: u64,
+    budget: Duration,
+) -> Frame {
     let time = start_ms / 1000;
     let (orca, meteora, zerofi, bitcoin, trades) = tokio::join!(
-        bars(client, BTC_POOLS[0], time),
-        bars(client, BTC_POOLS[1], time),
-        bars(client, BTC_POOLS[2], time),
-        hourly.read(client, time),
-        timeout(Duration::from_secs(6), flow(client, time)),
+        bars(client, BTC_POOLS[0], time, budget),
+        bars(client, BTC_POOLS[1], time, budget),
+        bars(client, BTC_POOLS[2], time, budget),
+        hourly.read(client, time, budget),
+        timeout(budget.min(Duration::from_secs(6)), flow(client, time)),
     );
     let frame = Frame {
         pools: [orca, meteora, zerofi],

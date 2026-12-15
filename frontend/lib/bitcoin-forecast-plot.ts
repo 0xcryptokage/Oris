@@ -47,7 +47,8 @@ export function visiblePrices(points: Point[], start: number, end: number) {
 
   function atEdge(time: number, index: number): Point | null {
     const next = points[index]
-    if (!next || index === 0) return next?.time === time ? next : null
+    if (next?.time === time) return next
+    if (!next || index === 0 || next.breakBefore) return null
     const previous = points[index - 1]
     const fraction = (time - previous.time) / (next.time - previous.time)
     return { time, price: previous.price + (next.price - previous.price) * fraction }
@@ -194,21 +195,40 @@ export function drawBitcoinForecast(context: CanvasRenderingContext2D, {
   context.stroke()
 
   const actual = new Path2D()
-  const first = observed[0] ?? tip
-  actual.moveTo(x(first.time), y(first.price))
+  const area = new Path2D()
+  let startX: number | undefined
+  let previousX = 0
+
+  function closeArea() {
+    if (startX === undefined) return
+    area.lineTo(previousX, bottom)
+    area.lineTo(startX, bottom)
+    area.closePath()
+  }
+
+  function append(pointX: number, pointY: number, breakBefore?: boolean) {
+    if (startX === undefined || breakBefore) {
+      closeArea()
+      startX = pointX
+      area.moveTo(pointX, pointY)
+      actual.moveTo(pointX, pointY)
+    } else {
+      area.lineTo(pointX, pointY)
+      actual.lineTo(pointX, pointY)
+    }
+    previousX = pointX
+  }
+
   for (const point of observed) {
     if (point.time >= tip.time) break
-    actual.lineTo(x(point.time), y(point.price))
+    append(x(point.time), y(point.price), point.breakBefore)
   }
   const tipY = y(tip.price)
-  actual.lineTo(x(tip.time), tipY)
+  append(x(tip.time), tipY, tip.breakBefore)
   const endX = x(holdPrice ? Math.max(tip.time, time) : tip.time)
-  if (holdPrice) actual.lineTo(endX, tipY)
+  if (holdPrice) append(endX, tipY)
+  closeArea()
 
-  const area = new Path2D(actual)
-  area.lineTo(endX, bottom)
-  area.lineTo(x(first.time), bottom)
-  area.closePath()
   const fill = context.createLinearGradient(0, plotTop, 0, bottom)
   fill.addColorStop(0, palette.area)
   fill.addColorStop(1, "transparent")

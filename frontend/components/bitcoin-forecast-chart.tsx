@@ -35,7 +35,8 @@ function LivePlot({ history, spot, projection, holdPrice }: ChartData) {
     if (!opening || opening.time > spot.time || history.some((point) => point.time === opening.time && point.price === opening.price)) return history
     const index = history.findIndex((point) => point.time >= opening.time)
     if (index < 0) return [...history, opening]
-    return [...history.slice(0, index), opening, ...history.slice(index)]
+    const anchor = history[index].breakBefore ? { ...opening, breakBefore: true } : opening
+    return [...history.slice(0, index), anchor, ...history.slice(index)]
   }, [history, projection, spot.time])
   const bounds = useMemo(() => scale === "5m"
     ? findPriceBounds(observed, projection ?? [], spot, scale)
@@ -106,12 +107,12 @@ function LivePlot({ history, spot, projection, holdPrice }: ChartData) {
       if (motion.matches && frameTime - lastDraw < 250) return
       const data = plot.current
       if (data.spot.time !== to.time || data.spot.price !== to.price) {
-        from = tip
         to = data.spot
+        from = to.breakBefore ? to : tip
         tipStart = frameTime
       }
       const elapsed = Math.min(1, (frameTime - tipStart) / tipDuration)
-      tip = motion.matches ? to : interpolate(from, to, 1 - (1 - elapsed) ** 3)
+      tip = motion.matches || to.breakBefore || elapsed === 1 ? to : interpolate(from, to, 1 - (1 - elapsed) ** 3)
 
       const time = Date.now()
       const { past, future } = chartScales[data.scale]

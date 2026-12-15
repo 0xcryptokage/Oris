@@ -1,4 +1,4 @@
-export type Point = { time: number; price: number }
+export type Point = { time: number; price: number; breakBefore?: boolean }
 export type ForecastInputs = {
   validUntil: number
   candles: { endMs: number; close: number }[]
